@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Mjölnir steel hammer silhouette behind the golden lightning bolt -->
+    <path
+        android:fillColor="#FF7E89A3"
+        android:strokeColor="#FF222738"
+        android:strokeWidth="2"
+        android:pathData="M30,28 L78,28 L82,36 L82,52 L78,56 L30,56 L26,52 L26,36 Z" />
+    <!-- Hammer bevel highlight -->
+    <path
+        android:fillColor="#FFB4BED6"
+        android:pathData="M31,30 L77,30 L79,34 L29,34 Z" />
+    <!-- Hammer handle -->
+    <path
+        android:fillColor="#FF6B5335"
+        android:strokeColor="#FF222738"
+        android:strokeWidth="2"
+        android:pathData="M48,56 L60,56 L59,83 L49,83 Z" />
+    <!-- Classic Winamp-inspired golden lightning bolt foreground -->
+    <path
+        android:fillColor="#FFFFB300"
+        android:strokeColor="#FF2B1800"
+        android:strokeWidth="2"
+        android:pathData="M58,20 L38,54 L53,54 L45,86 L72,46 L56,46 Z" />
+    <!-- Bright electric inner highlight -->
+    <path
+        android:fillColor="#FFFFF176"
+        android:pathData="M56,26 L43,51 L54,51 L49,75 L66,49 L54,49 Z" />
+</vector>
