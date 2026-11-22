@@ -1,8 +1,17 @@
+import java.util.Properties
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.ksp)
+}
+
+val keystorePropsFile = rootProject.file("keystore.properties")
+val keystoreProps = Properties().apply {
+    if (keystorePropsFile.exists()) {
+        keystorePropsFile.inputStream().use { load(it) }
+    }
 }
 
 android {
@@ -19,10 +28,22 @@ android {
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
+    signingConfigs {
+        if (keystorePropsFile.exists()) {
+            create("release") {
+                storeFile = file(keystoreProps.getProperty("storeFile"))
+                storePassword = keystoreProps.getProperty("storePassword")
+                keyAlias = keystoreProps.getProperty("keyAlias")
+                keyPassword = keystoreProps.getProperty("keyPassword")
+            }
+        }
+    }
+
     buildTypes {
         release {
             isMinifyEnabled = true
             isShrinkResources = true
+            signingConfig = signingConfigs.findByName("release")
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"),
                 "proguard-rules.pro"
@@ -115,5 +136,34 @@ tasks.register("verifyNoForbiddenPermissions") {
             throw GradleException("PRIVACY VIOLATION! Forbidden permissions found in merged manifest: $violations")
         }
         logger.lifecycle("Thor-Amp Privacy Gate PASSED: 0 network/telemetry/mic permissions in merged manifest.")
+    }
+}
+
+tasks.register("verifyReleaseNoForbiddenPermissions") {
+    group = "verification"
+    description = "Fails the build if any forbidden network, telemetry, or mic permission appears in the release manifest."
+    dependsOn("processReleaseMainManifest")
+    doLast {
+        val forbidden = listOf(
+            "android.permission.INTERNET",
+            "android.permission.ACCESS_NETWORK_STATE",
+            "android.permission.ACCESS_WIFI_STATE",
+            "android.permission.RECORD_AUDIO",
+            "com.google.android.gms.permission.AD_ID",
+            "android.permission.ACCESS_FINE_LOCATION",
+            "android.permission.ACCESS_COARSE_LOCATION"
+        )
+        val mergedManifest = layout.buildDirectory
+            .file("intermediates/merged_manifest/release/processReleaseMainManifest/AndroidManifest.xml")
+            .get().asFile
+        if (!mergedManifest.exists()) {
+            throw GradleException("Merged release manifest not found at ${mergedManifest.absolutePath}")
+        }
+        val text = mergedManifest.readText()
+        val violations = forbidden.filter { text.contains(it) }
+        if (violations.isNotEmpty()) {
+            throw GradleException("PRIVACY VIOLATION! Forbidden permissions found in release manifest: $violations")
+        }
+        logger.lifecycle("Thor-Amp RELEASE Privacy Gate PASSED: 0 network/telemetry/mic permissions.")
     }
 }
