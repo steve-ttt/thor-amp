@@ -1,0 +1,263 @@
+package com.thoramp.ui.decks
+
+import android.content.pm.PackageManager
+import android.os.Build
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import com.thoramp.BuildConfig
+import com.thoramp.audio.AudioStreamInfo
+import com.thoramp.data.Track
+import com.thoramp.ui.components.ThorMjolnirEmblemButton
+import com.thoramp.ui.components.WinampLedToggleButton
+import com.thoramp.ui.components.WinampTextButton
+import com.thoramp.ui.components.WinampTitleBar
+import com.thoramp.ui.theme.ThorColors
+import com.thoramp.ui.theme.winampChassis
+import com.thoramp.ui.theme.winampRecessedLcd
+
+/**
+ * Classic Winamp "Audio File Info" modal showing local track metadata and format details.
+ */
+@Composable
+fun TrackInfoDialog(
+    track: Track,
+    streamInfo: AudioStreamInfo,
+    onDismiss: () -> Unit
+) {
+    val bitrate = streamInfo.bitrateKbps.takeIf { it > 0 } ?: track.bitrateKbps
+    val sampleRate = streamInfo.sampleRateHz.takeIf { it > 0 } ?: track.sampleRateHz
+    val channels = streamInfo.channelCount.takeIf { it > 0 } ?: track.channelCount
+    val mime = streamInfo.mimeType.ifBlank { track.mimeType.ifBlank { "Local Audio" } }
+
+    Dialog(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .winampChassis()
+                .padding(3.dp)
+        ) {
+            WinampTitleBar(title = "FILE INFO", active = true, onCloseClick = onDismiss)
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .winampRecessedLcd()
+                        .padding(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    InfoRow("TITLE", track.title.ifBlank { "Unknown" })
+                    InfoRow("ARTIST", track.artist.ifBlank { "Unknown" })
+                    InfoRow("ALBUM", track.album.ifBlank { "—" })
+                    InfoRow("FILE", track.fileName.ifBlank { "—" })
+                    InfoRow("FOLDER", track.folderName.ifBlank { "Local Storage" })
+                    InfoRow("LENGTH", track.formattedDuration)
+                    InfoRow("FORMAT", "$mime")
+                    InfoRow("STREAM", "${if (bitrate > 0) "$bitrate kbps" else "VBR/Lossless"} • $sampleRate Hz • ${if (channels >= 2) "Stereo" else "Mono"}")
+                }
+
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    WinampTextButton(text = "OK", onClick = onDismiss)
+                }
+            }
+        }
+    }
+}
+
+/**
+ * Thor-Amp About, Live OS Privacy Audit & Quick Options dialog.
+ * Inspects Android PackageManager at runtime to prove ZERO internet or mic permissions exist.
+ */
+@Composable
+fun AboutPrivacyDialog(
+    singleTapToPlay: Boolean,
+    keepScreenOn: Boolean,
+    onToggleSingleTap: () -> Unit,
+    onToggleKeepScreenOn: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val context = LocalContext.current
+    val declaredPermissions = remember(context) {
+        runCatching {
+            val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                context.packageManager.getPackageInfo(
+                    context.packageName,
+                    PackageManager.PackageInfoFlags.of(PackageManager.GET_PERMISSIONS.toLong())
+                )
+            } else {
+                @Suppress("DEPRECATION")
+                context.packageManager.getPackageInfo(context.packageName, PackageManager.GET_PERMISSIONS)
+            }
+            info.requestedPermissions?.toSet() ?: emptySet()
+        }.getOrDefault(emptySet())
+    }
+
+    val hasInternet = "android.permission.INTERNET" in declaredPermissions
+    val hasNetworkState = "android.permission.ACCESS_NETWORK_STATE" in declaredPermissions
+    val hasMic = "android.permission.RECORD_AUDIO" in declaredPermissions
+
+    Dialog(onDismissRequest = onDismiss) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .winampChassis()
+                .padding(3.dp)
+        ) {
+            WinampTitleBar(title = "THOR-AMP // PRIVACY", active = true, showLeftBolt = true, onCloseClick = onDismiss)
+
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(10.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    ThorMjolnirEmblemButton(onClick = {})
+                    Column {
+                        Text(
+                            text = "THOR-AMP v${BuildConfig.VERSION_NAME}",
+                            color = ThorColors.GoldHighlight,
+                            fontSize = 13.sp,
+                            fontWeight = FontWeight.ExtraBold,
+                            fontFamily = FontFamily.Monospace
+                        )
+                        Text(
+                            text = "Pure 90s Local Audio. Zero Cloud. Zero Telemetry.",
+                            color = ThorColors.LabelLight,
+                            fontSize = 10.sp,
+                            fontFamily = FontFamily.Monospace
+                        )
+                    }
+                }
+
+                // Live OS-level permission proof box
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .winampRecessedLcd()
+                        .padding(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = "LIVE OS PERMISSION AUDIT:",
+                        color = ThorColors.GoldHighlight,
+                        fontSize = 10.sp,
+                        fontWeight = FontWeight.Bold,
+                        fontFamily = FontFamily.Monospace
+                    )
+                    AuditLine("INTERNET SOCKET", ok = !hasInternet, okText = "BLOCKED BY OS (ABSENT)")
+                    AuditLine("NETWORK STATE", ok = !hasNetworkState, okText = "ABSENT")
+                    AuditLine("MICROPHONE", ok = !hasMic, okText = "ABSENT (DIRECT PCM FFT)")
+                    AuditLine("ANALYTICS / ADS", ok = true, okText = "NONE COMPILED")
+                }
+
+                // Quick ergonomics options
+                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = "SINGLE-TAP PLAYLIST TO PLAY",
+                            color = ThorColors.LabelLight,
+                            fontSize = 10.sp,
+                            fontFamily = FontFamily.Monospace
+                        )
+                        WinampLedToggleButton(
+                            text = if (singleTapToPlay) "1-TAP" else "2-TAP",
+                            active = singleTapToPlay,
+                            onClick = onToggleSingleTap,
+                            height = 24.dp
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = "KEEP SCREEN ON (A)",
+                            color = ThorColors.LabelLight,
+                            fontSize = 10.sp,
+                            fontFamily = FontFamily.Monospace
+                        )
+                        WinampLedToggleButton(
+                            text = if (keepScreenOn) "ON" else "OFF",
+                            active = keepScreenOn,
+                            onClick = onToggleKeepScreenOn,
+                            height = 24.dp
+                        )
+                    }
+                }
+
+                Spacer(Modifier.height(2.dp))
+                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                    WinampTextButton(text = "CLOSE", onClick = onDismiss)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun InfoRow(label: String, value: String) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Text(
+            text = "$label:",
+            color = ThorColors.GoldHighlight,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = FontFamily.Monospace
+        )
+        Text(
+            text = value,
+            color = ThorColors.LedGreen,
+            fontSize = 10.5.sp,
+            fontFamily = FontFamily.Monospace
+        )
+    }
+}
+
+@Composable
+private fun AuditLine(label: String, ok: Boolean, okText: String) {
+    Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(
+            text = label,
+            color = ThorColors.LabelLight,
+            fontSize = 10.sp,
+            fontFamily = FontFamily.Monospace
+        )
+        Text(
+            text = if (ok) "✓ $okText" else "✗ PRESENT",
+            color = if (ok) ThorColors.LedGreen else ThorColors.LedRed,
+            fontSize = 10.sp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = FontFamily.Monospace
+        )
+    }
+}

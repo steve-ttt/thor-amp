@@ -1,0 +1,256 @@
+package com.thoramp.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.unit.dp
+import com.thoramp.state.ThorViewModel
+import com.thoramp.ui.decks.AboutPrivacyDialog
+import com.thoramp.ui.decks.EqPresetsDialog
+import com.thoramp.ui.decks.EqualizerDeck
+import com.thoramp.ui.decks.MainDeck
+import com.thoramp.ui.decks.PlaylistDeck
+import com.thoramp.ui.decks.TrackInfoDialog
+import com.thoramp.ui.theme.ThorColors
+
+/**
+ * Responsive classic Winamp 3-deck layout:
+ *  - Portrait phones: Iconic vertical stack (Main -> Equalizer -> Playlist filling remaining height)
+ *  - Landscape / Tablets: Side-by-side docked Winamp layout (Main + EQ on left, Playlist on right)
+ */
+@Composable
+fun ThorAmpScreen(
+    viewModel: ThorViewModel,
+    onPickFolder: () -> Unit,
+    onPickFiles: () -> Unit,
+    onScanDeviceMusic: () -> Unit,
+    onLoadPlaylist: () -> Unit,
+    onSavePlaylist: () -> Unit
+) {
+    val ui by viewModel.uiState.collectAsState()
+    val eq by viewModel.eqState.collectAsState()
+    val visualizer by viewModel.visualizer.collectAsState()
+    val streamInfo by viewModel.streamInfo.collectAsState()
+    val customPresets by viewModel.customPresets.collectAsState()
+
+    val mainDeckState = ui.toMainDeckState(eq, streamInfo)
+
+    BoxWithConstraints(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(ThorColors.AppBackdrop)
+            .safeDrawingPadding()
+            .padding(4.dp)
+    ) {
+        val isWide = maxWidth >= 640.dp
+
+        if (isWide) {
+            Row(
+                modifier = Modifier.fillMaxSize(),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                Column(
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    MainDeck(
+                        state = mainDeckState,
+                        visualizer = visualizer,
+                        onPrev = viewModel::previous,
+                        onPlay = viewModel::play,
+                        onPause = viewModel::pause,
+                        onStop = viewModel::stop,
+                        onNext = viewModel::next,
+                        onEject = onPickFolder,
+                        onToggleShuffle = viewModel::toggleShuffle,
+                        onCycleRepeat = viewModel::cycleRepeatMode,
+                        onToggleEq = viewModel::toggleShowEq,
+                        onTogglePlaylist = viewModel::toggleShowPlaylist,
+                        onToggleWindowShade = viewModel::toggleWindowShade,
+                        onToggleTimeMode = viewModel::toggleTimeMode,
+                        onCycleVisualizer = viewModel::cycleVisualizerMode,
+                        onToggleKeepScreenOn = viewModel::toggleKeepScreenOn,
+                        onToggleSingleTap = viewModel::toggleSingleTapToPlay,
+                        onVolumeChange = viewModel::setVolume,
+                        onBalanceChange = viewModel::setBalance,
+                        onSeekFinish = viewModel::seekToFraction,
+                        onOpenTrackInfo = viewModel::openTrackInfo,
+                        onOpenAbout = { viewModel.setShowAboutDialog(true) }
+                    )
+
+                    if (ui.showEq) {
+                        EqualizerDeck(
+                            eqState = eq,
+                            onToggleEnabled = viewModel::toggleEqEnabled,
+                            onToggleAuto = viewModel::toggleEqAuto,
+                            onPreampChange = viewModel::updatePreamp,
+                            onBandChange = viewModel::updateEqBand,
+                            onOpenPresets = { viewModel.setShowPresetsDialog(true) },
+                            onCloseEq = viewModel::toggleShowEq
+                        )
+                    }
+                }
+
+                if (ui.showPlaylist) {
+                    PlaylistDeck(
+                        tracks = ui.tracks,
+                        currentTrackIndex = ui.currentTrackIndex,
+                        selectedIds = ui.selectedIds,
+                        positionMs = ui.positionMs,
+                        isScanning = ui.isScanning,
+                        singleTapToPlay = ui.singleTapToPlay,
+                        statusMessage = ui.statusMessage,
+                        onTrackClick = viewModel::onPlaylistTrackClick,
+                        onTrackDoubleClick = viewModel::onPlaylistTrackDoubleClick,
+                        onTrackLongClick = viewModel::onPlaylistTrackLongClick,
+                        onAddFolder = onPickFolder,
+                        onAddFiles = onPickFiles,
+                        onScanDeviceMusic = onScanDeviceMusic,
+                        onRemoveSelected = viewModel::removeSelected,
+                        onCropSelected = viewModel::cropSelected,
+                        onRemoveAll = viewModel::clearPlaylist,
+                        onRemoveDeadFiles = viewModel::removeDeadFiles,
+                        onSelectAll = viewModel::selectAll,
+                        onSelectNone = viewModel::selectNone,
+                        onInvertSelection = viewModel::invertSelection,
+                        onSort = viewModel::sortPlaylist,
+                        onMoveSelectedUp = viewModel::moveSelectedUp,
+                        onMoveSelectedDown = viewModel::moveSelectedDown,
+                        onShowTrackInfo = viewModel::openTrackInfo,
+                        onLoadPlaylist = onLoadPlaylist,
+                        onSavePlaylist = onSavePlaylist,
+                        onPrev = viewModel::previous,
+                        onPlay = viewModel::play,
+                        onPause = viewModel::pause,
+                        onStop = viewModel::stop,
+                        onNext = viewModel::next,
+                        onEject = onPickFolder,
+                        onClosePlaylist = viewModel::toggleShowPlaylist,
+                        modifier = Modifier.weight(1f).fillMaxHeight()
+                    )
+                }
+            }
+        } else {
+            Column(
+                modifier = Modifier.fillMaxSize(),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                MainDeck(
+                    state = mainDeckState,
+                    visualizer = visualizer,
+                    onPrev = viewModel::previous,
+                    onPlay = viewModel::play,
+                    onPause = viewModel::pause,
+                    onStop = viewModel::stop,
+                    onNext = viewModel::next,
+                    onEject = onPickFolder,
+                    onToggleShuffle = viewModel::toggleShuffle,
+                    onCycleRepeat = viewModel::cycleRepeatMode,
+                    onToggleEq = viewModel::toggleShowEq,
+                    onTogglePlaylist = viewModel::toggleShowPlaylist,
+                    onToggleWindowShade = viewModel::toggleWindowShade,
+                    onToggleTimeMode = viewModel::toggleTimeMode,
+                    onCycleVisualizer = viewModel::cycleVisualizerMode,
+                    onToggleKeepScreenOn = viewModel::toggleKeepScreenOn,
+                    onToggleSingleTap = viewModel::toggleSingleTapToPlay,
+                    onVolumeChange = viewModel::setVolume,
+                    onBalanceChange = viewModel::setBalance,
+                    onSeekFinish = viewModel::seekToFraction,
+                    onOpenTrackInfo = viewModel::openTrackInfo,
+                    onOpenAbout = { viewModel.setShowAboutDialog(true) }
+                )
+
+                if (ui.showEq) {
+                    EqualizerDeck(
+                        eqState = eq,
+                        onToggleEnabled = viewModel::toggleEqEnabled,
+                        onToggleAuto = viewModel::toggleEqAuto,
+                        onPreampChange = viewModel::updatePreamp,
+                        onBandChange = viewModel::updateEqBand,
+                        onOpenPresets = { viewModel.setShowPresetsDialog(true) },
+                        onCloseEq = viewModel::toggleShowEq
+                    )
+                }
+
+                if (ui.showPlaylist) {
+                    PlaylistDeck(
+                        tracks = ui.tracks,
+                        currentTrackIndex = ui.currentTrackIndex,
+                        selectedIds = ui.selectedIds,
+                        positionMs = ui.positionMs,
+                        isScanning = ui.isScanning,
+                        singleTapToPlay = ui.singleTapToPlay,
+                        statusMessage = ui.statusMessage,
+                        onTrackClick = viewModel::onPlaylistTrackClick,
+                        onTrackDoubleClick = viewModel::onPlaylistTrackDoubleClick,
+                        onTrackLongClick = viewModel::onPlaylistTrackLongClick,
+                        onAddFolder = onPickFolder,
+                        onAddFiles = onPickFiles,
+                        onScanDeviceMusic = onScanDeviceMusic,
+                        onRemoveSelected = viewModel::removeSelected,
+                        onCropSelected = viewModel::cropSelected,
+                        onRemoveAll = viewModel::clearPlaylist,
+                        onRemoveDeadFiles = viewModel::removeDeadFiles,
+                        onSelectAll = viewModel::selectAll,
+                        onSelectNone = viewModel::selectNone,
+                        onInvertSelection = viewModel::invertSelection,
+                        onSort = viewModel::sortPlaylist,
+                        onMoveSelectedUp = viewModel::moveSelectedUp,
+                        onMoveSelectedDown = viewModel::moveSelectedDown,
+                        onShowTrackInfo = viewModel::openTrackInfo,
+                        onLoadPlaylist = onLoadPlaylist,
+                        onSavePlaylist = onSavePlaylist,
+                        onPrev = viewModel::previous,
+                        onPlay = viewModel::play,
+                        onPause = viewModel::pause,
+                        onStop = viewModel::stop,
+                        onNext = viewModel::next,
+                        onEject = onPickFolder,
+                        onClosePlaylist = viewModel::toggleShowPlaylist,
+                        modifier = Modifier.fillMaxWidth().weight(1f)
+                    )
+                }
+            }
+        }
+    }
+
+    if (ui.showPresetsDialog) {
+        EqPresetsDialog(
+            activePresetName = eq.activePresetName,
+            customPresets = customPresets,
+            onSelectPreset = viewModel::applyEqPreset,
+            onSaveCustomPreset = viewModel::saveCustomEqPreset,
+            onDeleteCustomPreset = viewModel::deleteCustomEqPreset,
+            onDismiss = { viewModel.setShowPresetsDialog(false) }
+        )
+    }
+
+    ui.trackInfoTarget?.let { target ->
+        TrackInfoDialog(
+            track = target,
+            streamInfo = streamInfo,
+            onDismiss = viewModel::dismissTrackInfo
+        )
+    }
+
+    if (ui.showAboutDialog) {
+        AboutPrivacyDialog(
+            singleTapToPlay = ui.singleTapToPlay,
+            keepScreenOn = ui.keepScreenOn,
+            onToggleSingleTap = viewModel::toggleSingleTapToPlay,
+            onToggleKeepScreenOn = viewModel::toggleKeepScreenOn,
+            onDismiss = { viewModel.setShowAboutDialog(false) }
+        )
+    }
+}
