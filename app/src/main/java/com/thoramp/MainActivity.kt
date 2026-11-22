@@ -3,11 +3,13 @@ package com.thoramp
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Color
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.view.WindowManager
 import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
@@ -83,15 +85,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        enableEdgeToEdge()
-
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
-                != PackageManager.PERMISSION_GRANTED
-            ) {
-                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-            }
-        }
+        enableEdgeToEdge(
+            statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
+            navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT)
+        )
 
         handleIncomingAudioIntent(intent)
 
@@ -107,9 +104,18 @@ class MainActivity : ComponentActivity() {
 
             ThorAmpScreen(
                 viewModel = viewModel,
-                onPickFolder = { openFolderLauncher.launch(null) },
-                onPickFiles = { openFilesLauncher.launch(arrayOf("audio/*")) },
-                onScanDeviceMusic = { requestAudioScanPermissionAndScan() },
+                onPickFolder = {
+                    requestNotificationPermissionIfNeeded()
+                    openFolderLauncher.launch(null)
+                },
+                onPickFiles = {
+                    requestNotificationPermissionIfNeeded()
+                    openFilesLauncher.launch(arrayOf("audio/*"))
+                },
+                onScanDeviceMusic = {
+                    requestNotificationPermissionIfNeeded()
+                    requestAudioScanPermissionAndScan()
+                },
                 onLoadPlaylist = {
                     loadPlaylistLauncher.launch(
                         arrayOf("audio/x-mpegurl", "audio/mpegurl", "audio/x-scpls", "text/plain", "*/*")
@@ -117,6 +123,16 @@ class MainActivity : ComponentActivity() {
                 },
                 onSavePlaylist = { savePlaylistLauncher.launch("thor-amp-playlist.m3u8") }
             )
+        }
+    }
+
+    private fun requestNotificationPermissionIfNeeded() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED
+            ) {
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
         }
     }
 

@@ -32,6 +32,7 @@ data class EqPreset(
 
         val BUILT_IN_PRESETS: List<EqPreset> = listOf(
             FLAT,
+            EqPreset("Mjölnir Thunder", 1.0f, listOf(7.0f, 5.5f, 2.5f, -1.5f, -1.0f, 2.0f, 4.5f, 6.5f, 5.5f, 4.5f)),
             EqPreset("Rock", 0f, listOf(5.0f, 3.0f, -3.5f, -5.0f, -2.0f, 2.5f, 5.5f, 7.0f, 7.0f, 7.0f)),
             EqPreset("Metal", 0f, listOf(4.5f, 3.0f, 0.5f, -2.5f, -1.5f, 1.5f, 4.5f, 6.0f, 6.5f, 5.5f)),
             EqPreset("Classical", 0f, listOf(0f, 0f, 0f, 0f, 0f, 0f, -4.5f, -4.5f, -4.5f, -6.0f)),
@@ -48,8 +49,7 @@ data class EqPreset(
             EqPreset("Pop", 0f, listOf(-1.0f, 3.0f, 4.5f, 5.0f, 3.5f, -0.5f, -1.5f, -1.5f, -1.0f, -1.0f)),
             EqPreset("Reggae", 0f, listOf(0f, 0f, -0.5f, -3.5f, 0f, 4.0f, 4.0f, 0f, 0f, 0f)),
             EqPreset("Soft", 0f, listOf(3.0f, 1.0f, -0.5f, -1.5f, -0.5f, 2.5f, 5.0f, 6.0f, 7.0f, 7.5f)),
-            EqPreset("Soft Rock", 0f, listOf(2.5f, 2.5f, 1.5f, -0.5f, -2.5f, -3.5f, -2.0f, -0.5f, 1.5f, 5.5f)),
-            EqPreset("Mjölnir Thunder", 1.0f, listOf(7.0f, 5.5f, 2.5f, -1.5f, -1.0f, 2.0f, 4.5f, 6.5f, 5.5f, 4.5f))
+            EqPreset("Soft Rock", 0f, listOf(2.5f, 2.5f, 1.5f, -0.5f, -2.5f, -3.5f, -2.0f, -0.5f, 1.5f, 5.5f))
         )
     }
 }

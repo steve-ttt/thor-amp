@@ -45,6 +45,22 @@ object LocalFileScanner {
         }
     }
 
+    /**
+     * Resolves clean (artist, title) from raw MediaStore/tag fields + filename fallback,
+     * avoiding duplicate prefixes when Android MediaStore fills TITLE with the raw filename stem.
+     */
+    fun resolveDisplayMetadata(rawArtist: String, rawTitle: String, fileName: String): Pair<String, String> {
+        val cleanArtist = if (rawArtist.equals("<unknown>", ignoreCase = true)) "" else rawArtist.trim()
+        val cleanTitle = rawTitle.trim()
+        val stem = fileName.substringBeforeLast('.').trim()
+        val (fallbackArtist, fallbackTitle) = parseFileNameMetadata(fileName)
+
+        if (cleanArtist.isBlank() && (cleanTitle.isBlank() || cleanTitle.equals(stem, ignoreCase = true))) {
+            return fallbackArtist to fallbackTitle
+        }
+        return cleanArtist.ifBlank { fallbackArtist } to cleanTitle.ifBlank { fallbackTitle }
+    }
+
     suspend fun scanFolderTree(
         context: Context,
         treeUri: Uri,
@@ -168,14 +184,13 @@ object LocalFileScanner {
                     val folder = if (pathCol >= 0) cursor.getString(pathCol).orEmpty().trimEnd('/') else ""
                     val bitrateBps = if (bitrateCol >= 0) cursor.getInt(bitrateCol) else 0
 
-                    val cleanArtist = if (rawArtist == "<unknown>") "" else rawArtist
-                    val (fallbackArtist, fallbackTitle) = parseFileNameMetadata(fileName)
+                    val (resolvedArtist, resolvedTitle) = resolveDisplayMetadata(rawArtist, rawTitle, fileName)
 
                     tracks.add(
                         Track(
                             uri = contentUri.toString(),
-                            title = rawTitle.ifBlank { fallbackTitle },
-                            artist = cleanArtist.ifBlank { fallbackArtist },
+                            title = resolvedTitle,
+                            artist = resolvedArtist,
                             album = if (album == "<unknown>") "" else album,
                             fileName = fileName,
                             durationMs = duration,

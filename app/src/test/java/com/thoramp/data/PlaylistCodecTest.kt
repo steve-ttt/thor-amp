@@ -67,6 +67,15 @@ class PlaylistCodecTest {
         val (noArtist, soloTitle) = LocalFileScanner.parseFileNameMetadata("07. Intro_Mix.mp3")
         assertEquals("", noArtist)
         assertEquals("Intro_Mix", soloTitle)
+
+        // Untagged WAV where MediaStore sets TITLE = filename stem and ARTIST = "<unknown>"
+        val (msArtist, msTitle) = LocalFileScanner.resolveDisplayMetadata(
+            rawArtist = "<unknown>",
+            rawTitle = "01 - DJ Thor - Mjolnir Intro",
+            fileName = "01 - DJ Thor - Mjolnir Intro.wav"
+        )
+        assertEquals("DJ Thor", msArtist)
+        assertEquals("Mjolnir Intro", msTitle)
     }
 
     @Test
