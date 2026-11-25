@@ -41,12 +41,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.thoramp.ui.skin.ClassicPlaylistDeck
+import com.thoramp.ui.skin.LocalThorSkin
 import com.thoramp.data.Track
+import com.thoramp.data.skin.WszAtlases
 import com.thoramp.ui.components.TransportGlyph
 import com.thoramp.ui.components.WinampTextButton
 import com.thoramp.ui.components.WinampTitleBar
 import com.thoramp.ui.components.WinampTransportButton
-import com.thoramp.ui.theme.ThorColors
 import com.thoramp.ui.theme.winampChassis
 import com.thoramp.ui.theme.winampRecessedLcd
 
@@ -94,8 +96,51 @@ fun PlaylistDeck(
     onNext: () -> Unit,
     onEject: () -> Unit,
     onClosePlaylist: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    atlases: WszAtlases? = null
 ) {
+    if (atlases?.pledit != null) {
+        ClassicPlaylistDeck(
+            tracks = tracks,
+            currentTrackIndex = currentTrackIndex,
+            selectedIds = selectedIds,
+            positionMs = positionMs,
+            isScanning = isScanning,
+            singleTapToPlay = singleTapToPlay,
+            statusMessage = statusMessage,
+            onTrackClick = onTrackClick,
+            onTrackDoubleClick = onTrackDoubleClick,
+            onTrackLongClick = onTrackLongClick,
+            onAddFolder = onAddFolder,
+            onAddFiles = onAddFiles,
+            onScanDeviceMusic = onScanDeviceMusic,
+            onRemoveSelected = onRemoveSelected,
+            onCropSelected = onCropSelected,
+            onRemoveAll = onRemoveAll,
+            onRemoveDeadFiles = onRemoveDeadFiles,
+            onSelectAll = onSelectAll,
+            onSelectNone = onSelectNone,
+            onInvertSelection = onInvertSelection,
+            onSort = onSort,
+            onMoveSelectedUp = onMoveSelectedUp,
+            onMoveSelectedDown = onMoveSelectedDown,
+            onShowTrackInfo = onShowTrackInfo,
+            onLoadPlaylist = onLoadPlaylist,
+            onSavePlaylist = onSavePlaylist,
+            onPrev = onPrev,
+            onPlay = onPlay,
+            onPause = onPause,
+            onStop = onStop,
+            onNext = onNext,
+            onEject = onEject,
+            onClosePlaylist = onClosePlaylist,
+            atlases = atlases,
+            modifier = modifier
+        )
+        return
+    }
+
+    val skin = LocalThorSkin.current.palette
     var showAddMenu by remember { mutableStateOf(false) }
     var showRemMenu by remember { mutableStateOf(false) }
     var showSelMenu by remember { mutableStateOf(false) }
@@ -170,11 +215,11 @@ fun PlaylistDeck(
                         onValueChange = { filterQuery = it },
                         singleLine = true,
                         textStyle = TextStyle(
-                            color = ThorColors.LedGreen,
+                            color = skin.LedGreen,
                             fontSize = 11.5.sp,
                             fontFamily = FontFamily.Monospace
                         ),
-                        cursorBrush = SolidColor(ThorColors.LedGreenBright),
+                        cursorBrush = SolidColor(skin.LedGreenBright),
                         modifier = Modifier
                             .weight(1f)
                             .winampRecessedLcd()
@@ -183,7 +228,7 @@ fun PlaylistDeck(
                             if (filterQuery.isEmpty()) {
                                 Text(
                                     text = "JUMP TO FILE: type title, artist, album...",
-                                    color = ThorColors.LabelMuted,
+                                    color = skin.LabelMuted,
                                     fontSize = 10.5.sp,
                                     fontFamily = FontFamily.Monospace
                                 )
@@ -213,7 +258,7 @@ fun PlaylistDeck(
                 ) {
                     Text(
                         text = if (isScanning) "SCANNING LOCAL STORAGE..." else statusMessage.orEmpty().uppercase(),
-                        color = if (isScanning) ThorColors.LedAmber else ThorColors.LedGreen,
+                        color = if (isScanning) skin.LedAmber else skin.LedGreen,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         fontFamily = FontFamily.Monospace,
@@ -234,7 +279,7 @@ fun PlaylistDeck(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .winampRecessedLcd(background = ThorColors.PlaylistBg)
+                        .winampRecessedLcd(background = skin.PlaylistBg)
                         .padding(3.dp)
                 ) {
                     if (displayedEntries.isEmpty()) {
@@ -245,7 +290,7 @@ fun PlaylistDeck(
                         ) {
                             Text(
                                 text = if (tracks.isEmpty()) "NO TRACKS IN PLAYLIST" else "NO MATCHING TRACKS",
-                                color = ThorColors.PlaylistTrackGreen,
+                                color = skin.PlaylistTrackGreen,
                                 fontSize = 12.sp,
                                 fontWeight = FontWeight.Bold,
                                 fontFamily = FontFamily.Monospace
@@ -257,7 +302,7 @@ fun PlaylistDeck(
                                 } else {
                                     "Clear the Jump-to-File filter to view all ${tracks.size} tracks."
                                 },
-                                color = ThorColors.LabelMuted,
+                                color = skin.LabelMuted,
                                 fontSize = 10.5.sp,
                                 fontFamily = FontFamily.Monospace
                             )
@@ -278,7 +323,7 @@ fun PlaylistDeck(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .background(
-                                            if (isSelected) ThorColors.PlaylistSelectedBg else ThorColors.PlaylistBg
+                                            if (isSelected) skin.PlaylistSelectedBg else skin.PlaylistBg
                                         )
                                         .combinedClickable(
                                             onClick = { onTrackClick(originalIndex, track) },
@@ -290,7 +335,7 @@ fun PlaylistDeck(
                                 ) {
                                     Text(
                                         text = "${originalIndex + 1}. ${track.displayLabel}",
-                                        color = if (isCurrent) ThorColors.PlaylistCurrentWhite else ThorColors.PlaylistTrackGreen,
+                                        color = if (isCurrent) skin.PlaylistCurrentWhite else skin.PlaylistTrackGreen,
                                         fontSize = 12.sp,
                                         fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
                                         fontFamily = FontFamily.Monospace,
@@ -301,7 +346,7 @@ fun PlaylistDeck(
                                     Spacer(Modifier.width(8.dp))
                                     Text(
                                         text = track.formattedDuration,
-                                        color = if (isCurrent) ThorColors.PlaylistCurrentWhite else ThorColors.PlaylistTrackGreen,
+                                        color = if (isCurrent) skin.PlaylistCurrentWhite else skin.PlaylistTrackGreen,
                                         fontSize = 11.5.sp,
                                         fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
                                         fontFamily = FontFamily.Monospace
@@ -388,7 +433,7 @@ fun PlaylistDeck(
                     ) {
                         Text(
                             text = "${Track.formatDuration(selectedDurationMs)}/${Track.formatDuration(totalDurationMs)}",
-                            color = ThorColors.LedGreen,
+                            color = skin.LedGreen,
                             fontSize = 9.5.sp,
                             fontWeight = FontWeight.Bold,
                             fontFamily = FontFamily.Monospace,
@@ -414,7 +459,7 @@ fun PlaylistDeck(
                         ) {
                             Text(
                                 text = Track.formatLedTimer(positionMs),
-                                color = ThorColors.LedGreen,
+                                color = skin.LedGreen,
                                 fontSize = 8.5.sp,
                                 fontWeight = FontWeight.Bold,
                                 fontFamily = FontFamily.Monospace
@@ -444,13 +489,14 @@ private fun ClassicPlaylistScrollbar(
     visibleCount: Int,
     modifier: Modifier = Modifier
 ) {
+    val skin = LocalThorSkin.current.palette
     Canvas(modifier = modifier) {
         val w = size.width
         val h = size.height
         // Recessed scrollbar trough
         drawRect(color = Color(0xFF131722), topLeft = Offset.Zero, size = size)
-        drawLine(ThorColors.ChassisBorderDark, Offset(0f, 0f), Offset(0f, h), 1.5f)
-        drawLine(ThorColors.ChassisBorderLight.copy(alpha = 0.5f), Offset(w - 1f, 0f), Offset(w - 1f, h), 1f)
+        drawLine(skin.ChassisBorderDark, Offset(0f, 0f), Offset(0f, h), 1.5f)
+        drawLine(skin.ChassisBorderLight.copy(alpha = 0.5f), Offset(w - 1f, 0f), Offset(w - 1f, h), 1f)
 
         val thumbMinH = 26.dp.toPx().coerceAtMost(h * 0.5f)
         val thumbH = if (totalItems <= visibleCount || totalItems == 0) {
@@ -464,26 +510,27 @@ private fun ClassicPlaylistScrollbar(
 
         // Gold beveled scrollbar thumb
         drawRect(
-            brush = Brush.horizontalGradient(listOf(ThorColors.GoldHighlight, ThorColors.GoldMid, ThorColors.GoldShadow)),
+            brush = Brush.horizontalGradient(listOf(skin.GoldHighlight, skin.GoldMid, skin.GoldShadow)),
             topLeft = Offset(1.5f, thumbY),
             size = Size((w - 3f).coerceAtLeast(2f), thumbH)
         )
         drawLine(Color(0xFFFFF4C8), Offset(1.5f, thumbY), Offset(w - 1.5f, thumbY), 1.2f)
-        drawLine(ThorColors.ChassisBorderDark, Offset(1.5f, thumbY + thumbH), Offset(w - 1.5f, thumbY + thumbH), 1.2f)
+        drawLine(skin.ChassisBorderDark, Offset(1.5f, thumbY + thumbH), Offset(w - 1.5f, thumbY + thumbH), 1.2f)
     }
 }
 
 @Composable
-private fun ClassicDropdown(
+internal fun ClassicDropdown(
     expanded: Boolean,
     onDismiss: () -> Unit,
     content: @Composable () -> Unit
 ) {
+    val skin = LocalThorSkin.current.palette
     DropdownMenu(
         expanded = expanded,
         onDismissRequest = onDismiss,
         modifier = Modifier
-            .background(ThorColors.ChassisMid)
+            .background(skin.ChassisMid)
             .winampChassis()
     ) {
         content()
@@ -491,12 +538,13 @@ private fun ClassicDropdown(
 }
 
 @Composable
-private fun ClassicMenuItem(label: String, onClick: () -> Unit) {
+internal fun ClassicMenuItem(label: String, onClick: () -> Unit) {
+    val skin = LocalThorSkin.current.palette
     DropdownMenuItem(
         text = {
             Text(
                 text = label,
-                color = ThorColors.LedGreen,
+                color = skin.LedGreen,
                 fontSize = 11.sp,
                 fontWeight = FontWeight.Bold,
                 fontFamily = FontFamily.Monospace

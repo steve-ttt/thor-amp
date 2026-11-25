@@ -34,7 +34,8 @@ data class SavedPlayerPrefs(
     val eqState: EqState = EqState(),
     val lastTrackIndex: Int = 0,
     val lastPositionMs: Long = 0L,
-    val singleTapToPlay: Boolean = true
+    val singleTapToPlay: Boolean = true,
+    val skinId: String = "classic-slate"
 )
 
 class PlayerPrefs(private val context: Context) {
@@ -58,6 +59,7 @@ class PlayerPrefs(private val context: Context) {
         val LAST_TRACK_INDEX = intPreferencesKey("last_track_index")
         val LAST_POSITION_MS = longPreferencesKey("last_position_ms")
         val SINGLE_TAP_PLAY = booleanPreferencesKey("single_tap_play")
+        val SKIN_ID = stringPreferencesKey("skin_id")
     }
 
     val prefsFlow: Flow<SavedPlayerPrefs> = context.thorDataStore.data.map { p ->
@@ -88,7 +90,8 @@ class PlayerPrefs(private val context: Context) {
             ),
             lastTrackIndex = p[Keys.LAST_TRACK_INDEX] ?: 0,
             lastPositionMs = p[Keys.LAST_POSITION_MS] ?: 0L,
-            singleTapToPlay = p[Keys.SINGLE_TAP_PLAY] ?: true
+            singleTapToPlay = p[Keys.SINGLE_TAP_PLAY] ?: true,
+            skinId = p[Keys.SKIN_ID] ?: "classic-slate"
         )
     }
 
@@ -135,6 +138,10 @@ class PlayerPrefs(private val context: Context) {
             p[Keys.EQ_PRESET_NAME] = eq.activePresetName
             p[Keys.BALANCE] = eq.balance
         }
+    }
+
+    suspend fun saveSkinId(skinId: String) {
+        context.thorDataStore.edit { p -> p[Keys.SKIN_ID] = skinId }
     }
 
     suspend fun savePosition(trackIndex: Int, positionMs: Long) {

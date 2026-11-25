@@ -15,6 +15,9 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import com.thoramp.ui.skin.LocalThorSkin
+import com.thoramp.ui.skin.SkinsDialog
+import com.thoramp.ui.skin.rememberWszAtlases
 import com.thoramp.state.ThorViewModel
 import com.thoramp.ui.decks.AboutPrivacyDialog
 import com.thoramp.ui.decks.EqPresetsDialog
@@ -22,7 +25,6 @@ import com.thoramp.ui.decks.EqualizerDeck
 import com.thoramp.ui.decks.MainDeck
 import com.thoramp.ui.decks.PlaylistDeck
 import com.thoramp.ui.decks.TrackInfoDialog
-import com.thoramp.ui.theme.ThorColors
 
 /**
  * Responsive classic Winamp 3-deck layout:
@@ -36,20 +38,25 @@ fun ThorAmpScreen(
     onPickFiles: () -> Unit,
     onScanDeviceMusic: () -> Unit,
     onLoadPlaylist: () -> Unit,
-    onSavePlaylist: () -> Unit
+    onSavePlaylist: () -> Unit,
+    onImportSkin: () -> Unit
 ) {
+    val skin = LocalThorSkin.current.palette
     val ui by viewModel.uiState.collectAsState()
     val eq by viewModel.eqState.collectAsState()
     val visualizer by viewModel.visualizer.collectAsState()
     val streamInfo by viewModel.streamInfo.collectAsState()
     val customPresets by viewModel.customPresets.collectAsState()
+    val skins by viewModel.skins.collectAsState()
+    val activeSkin by viewModel.activeSkin.collectAsState()
+    val atlases = rememberWszAtlases(activeSkin)
 
     val mainDeckState = ui.toMainDeckState(eq, streamInfo)
 
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(ThorColors.AppBackdrop)
+            .background(skin.AppBackdrop)
             .safeDrawingPadding()
             .padding(4.dp)
     ) {
@@ -86,7 +93,8 @@ fun ThorAmpScreen(
                         onBalanceChange = viewModel::setBalance,
                         onSeekFinish = viewModel::seekToFraction,
                         onOpenTrackInfo = viewModel::openTrackInfo,
-                        onOpenAbout = { viewModel.setShowAboutDialog(true) }
+                        onOpenAbout = { viewModel.setShowAboutDialog(true) },
+                        atlases = atlases
                     )
 
                     if (ui.showEq) {
@@ -97,7 +105,8 @@ fun ThorAmpScreen(
                             onPreampChange = viewModel::updatePreamp,
                             onBandChange = viewModel::updateEqBand,
                             onOpenPresets = { viewModel.setShowPresetsDialog(true) },
-                            onCloseEq = viewModel::toggleShowEq
+                            onCloseEq = viewModel::toggleShowEq,
+                            atlases = atlases
                         )
                     }
                 }
@@ -137,7 +146,8 @@ fun ThorAmpScreen(
                         onNext = viewModel::next,
                         onEject = onPickFolder,
                         onClosePlaylist = viewModel::toggleShowPlaylist,
-                        modifier = Modifier.weight(1f).fillMaxHeight()
+                        modifier = Modifier.weight(1f).fillMaxHeight(),
+                        atlases = atlases
                     )
                 }
             }
@@ -168,7 +178,8 @@ fun ThorAmpScreen(
                     onBalanceChange = viewModel::setBalance,
                     onSeekFinish = viewModel::seekToFraction,
                     onOpenTrackInfo = viewModel::openTrackInfo,
-                    onOpenAbout = { viewModel.setShowAboutDialog(true) }
+                    onOpenAbout = { viewModel.setShowAboutDialog(true) },
+                    atlases = atlases
                 )
 
                 if (ui.showEq) {
@@ -179,7 +190,8 @@ fun ThorAmpScreen(
                         onPreampChange = viewModel::updatePreamp,
                         onBandChange = viewModel::updateEqBand,
                         onOpenPresets = { viewModel.setShowPresetsDialog(true) },
-                        onCloseEq = viewModel::toggleShowEq
+                        onCloseEq = viewModel::toggleShowEq,
+                        atlases = atlases
                     )
                 }
 
@@ -218,7 +230,8 @@ fun ThorAmpScreen(
                         onNext = viewModel::next,
                         onEject = onPickFolder,
                         onClosePlaylist = viewModel::toggleShowPlaylist,
-                        modifier = Modifier.fillMaxWidth().weight(1f)
+                        modifier = Modifier.fillMaxWidth().weight(1f),
+                        atlases = atlases
                     )
                 }
             }
@@ -250,7 +263,23 @@ fun ThorAmpScreen(
             keepScreenOn = ui.keepScreenOn,
             onToggleSingleTap = viewModel::toggleSingleTapToPlay,
             onToggleKeepScreenOn = viewModel::toggleKeepScreenOn,
+            onOpenSkins = {
+                viewModel.setShowAboutDialog(false)
+                viewModel.setShowSkinsDialog(true)
+            },
             onDismiss = { viewModel.setShowAboutDialog(false) }
+        )
+    }
+
+    if (ui.showSkinsDialog) {
+        SkinsDialog(
+            skins = skins,
+            activeSkinId = activeSkin.id,
+            isImporting = ui.isImportingSkin,
+            onApply = viewModel::selectSkin,
+            onImport = onImportSkin,
+            onDelete = viewModel::deleteSkin,
+            onDismiss = { viewModel.setShowSkinsDialog(false) }
         )
     }
 }

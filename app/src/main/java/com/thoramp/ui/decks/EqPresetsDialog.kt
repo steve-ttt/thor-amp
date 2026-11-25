@@ -28,10 +28,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import com.thoramp.ui.skin.LocalThorSkin
 import com.thoramp.audio.EqPreset
 import com.thoramp.ui.components.WinampTextButton
 import com.thoramp.ui.components.WinampTitleBar
-import com.thoramp.ui.theme.ThorColors
 import com.thoramp.ui.theme.winampChassis
 import com.thoramp.ui.theme.winampRecessedLcd
 
@@ -48,6 +48,7 @@ fun EqPresetsDialog(
     onDeleteCustomPreset: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
+    val skin = LocalThorSkin.current.palette
     var saveName by remember { mutableStateOf("") }
     val allPresets = remember(customPresets) { customPresets + EqPreset.BUILT_IN_PRESETS }
 
@@ -81,11 +82,11 @@ fun EqPresetsDialog(
                         onValueChange = { saveName = it },
                         singleLine = true,
                         textStyle = TextStyle(
-                            color = ThorColors.LedGreen,
+                            color = skin.LedGreen,
                             fontSize = 12.sp,
                             fontFamily = FontFamily.Monospace
                         ),
-                        cursorBrush = SolidColor(ThorColors.LedGreenBright),
+                        cursorBrush = SolidColor(skin.LedGreenBright),
                         modifier = Modifier
                             .weight(1f)
                             .winampRecessedLcd()
@@ -94,7 +95,7 @@ fun EqPresetsDialog(
                             if (saveName.isEmpty()) {
                                 Text(
                                     text = "Custom preset name...",
-                                    color = ThorColors.LabelMuted,
+                                    color = skin.LabelMuted,
                                     fontSize = 11.sp,
                                     fontFamily = FontFamily.Monospace
                                 )
@@ -128,7 +129,7 @@ fun EqPresetsDialog(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(if (isActive) ThorColors.PlaylistSelectedBg else ThorColors.PlaylistBg)
+                                .background(if (isActive) skin.PlaylistSelectedBg else skin.PlaylistBg)
                                 .clickable {
                                     onSelectPreset(preset)
                                     onDismiss()
@@ -139,7 +140,7 @@ fun EqPresetsDialog(
                         ) {
                             Text(
                                 text = if (preset.isBuiltIn) preset.name else "★ ${preset.name}",
-                                color = if (isActive) ThorColors.PlaylistCurrentWhite else ThorColors.PlaylistTrackGreen,
+                                color = if (isActive) skin.PlaylistCurrentWhite else skin.PlaylistTrackGreen,
                                 fontSize = 12.sp,
                                 fontWeight = if (isActive) FontWeight.Bold else FontWeight.Normal,
                                 fontFamily = FontFamily.Monospace
@@ -147,7 +148,7 @@ fun EqPresetsDialog(
                             if (!preset.isBuiltIn) {
                                 Text(
                                     text = "[DEL]",
-                                    color = ThorColors.LedRed,
+                                    color = skin.LedRed,
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold,
                                     fontFamily = FontFamily.Monospace,

@@ -14,12 +14,14 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.core.content.ContextCompat
 import com.thoramp.state.ThorViewModel
 import com.thoramp.ui.ThorAmpScreen
+import com.thoramp.ui.skin.LocalThorSkin
 
 class MainActivity : ComponentActivity() {
 
@@ -71,6 +73,12 @@ class MainActivity : ComponentActivity() {
         }
     }
 
+    private val openSkinLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri: Uri? ->
+        if (uri != null) viewModel.importSkin(uri)
+    }
+
     private val audioPermissionLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
     ) { granted ->
@@ -94,6 +102,7 @@ class MainActivity : ComponentActivity() {
 
         setContent {
             val ui by viewModel.uiState.collectAsState()
+            val activeSkin by viewModel.activeSkin.collectAsState()
             LaunchedEffect(ui.keepScreenOn) {
                 if (ui.keepScreenOn) {
                     window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -102,27 +111,40 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            ThorAmpScreen(
-                viewModel = viewModel,
-                onPickFolder = {
-                    requestNotificationPermissionIfNeeded()
-                    openFolderLauncher.launch(null)
-                },
-                onPickFiles = {
-                    requestNotificationPermissionIfNeeded()
-                    openFilesLauncher.launch(arrayOf("audio/*"))
-                },
-                onScanDeviceMusic = {
-                    requestNotificationPermissionIfNeeded()
-                    requestAudioScanPermissionAndScan()
-                },
-                onLoadPlaylist = {
-                    loadPlaylistLauncher.launch(
-                        arrayOf("audio/x-mpegurl", "audio/mpegurl", "audio/x-scpls", "text/plain", "*/*")
-                    )
-                },
-                onSavePlaylist = { savePlaylistLauncher.launch("thor-amp-playlist.m3u8") }
-            )
+            CompositionLocalProvider(LocalThorSkin provides activeSkin) {
+                ThorAmpScreen(
+                    viewModel = viewModel,
+                    onPickFolder = {
+                        requestNotificationPermissionIfNeeded()
+                        openFolderLauncher.launch(null)
+                    },
+                    onPickFiles = {
+                        requestNotificationPermissionIfNeeded()
+                        openFilesLauncher.launch(arrayOf("audio/*"))
+                    },
+                    onScanDeviceMusic = {
+                        requestNotificationPermissionIfNeeded()
+                        requestAudioScanPermissionAndScan()
+                    },
+                    onLoadPlaylist = {
+                        loadPlaylistLauncher.launch(
+                            arrayOf("audio/x-mpegurl", "audio/mpegurl", "audio/x-scpls", "text/plain", "*/*")
+                        )
+                    },
+                    onSavePlaylist = { savePlaylistLauncher.launch("thor-amp-playlist.m3u8") },
+                    onImportSkin = {
+                        openSkinLauncher.launch(
+                            arrayOf(
+                                "application/zip",
+                                "application/x-winamp-skin",
+                                "application/x-zip-compressed",
+                                "application/octet-stream",
+                                "*/*"
+                            )
+                        )
+                    }
+                )
+            }
         }
     }
 

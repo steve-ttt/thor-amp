@@ -46,6 +46,27 @@ uses-permission: name='android.permission.READ_EXTERNAL_STORAGE' maxSdkVersion='
 
 ---
 
+## Skin Support (P1)
+
+The UI is now palette-driven instead of reading the `ThorColors` singleton directly:
+
+- `ui/skin/SkinPalette.kt` — 45 color tokens with the exact `ThorColors` member names, plus the heat-ramp interpolation.
+- `ui/skin/ThorSkin.kt` — `ThorSkin`, `SkinOrigin`, `LocalThorSkin` CompositionLocal and the built-in catalogue (*Classic Slate*, *Mjölnir Gold*, *Amber CRT*, *Ice Blue*).
+- `ui/skin/SkinsDialog.kt` — live palette previews; tap a card to apply instantly.
+- `MainActivity` provides the active skin; `PlayerPrefs` persists `skin_id`; the About/Options dialog exposes **SKINS…**.
+
+Default rendering is pixel-identical to Phase 3–5 because `SkinPalette()` defaults to the original `ThorColors` values. `BuiltInSkinsTest` enforces unique ids, heat-ramp endpoints and WCAG contrast for LED/text/button pairs.
+
+**P2 — `.wsz` import** (implemented): SAF `OpenDocument` picker, ZIP validation (10 MB archive cap, 5 MB/entry, 40 MB total, 64 entries, flat whitelist, no path traversal), sprite extraction, palette sampling from `main.bmp`/`cbuttons.bmp`/`text.bmp` plus `viscolor.txt`/`pledit.txt`, contrast-corrected tokens, real `main.bmp` preview thumbnails, per-skin delete, and DataStore persistence. Verified on-device with TopazAmp (1999) and Green-Dimension (2004), including `.cur`/`region.txt`/`text2..5.bmp` edge cases. Authentic sprite rendering is P3–P4: see [docs/winamp-skins-plan.md](docs/winamp-skins-plan.md).
+
+**P3 — authentic main window** (implemented): `WszAtlases` decodes the extracted sprite sheets lazily per active skin; `SkinSprites` holds the canonical Winamp 2.x region table (header/buttons/clutterbar/transport/shufrep/posbar/volume/balance/numbers/nums_ex/playpaus/monoster/text) verified against the Webamp spec and the test corpus. `ClassicSurface` renders the deck at 275×116 design units and scales it uniformly (graphics-layer hit testing preserves gestures). `ClassicMainDeck` blits the skin art, draws the `text.bmp` marquee with 220 ms scrolling, bitmap kbps/kHz, `numbers` clock digits over the skin-painted colon, animated spectrum/oscilloscope into the skin's visualizer well, mapped volume/balance/seek drags, and every transport/toggle hit target. Verified on-device with TopazAmp and Green-Dimension during live playback (time, marquee, spectrum, seek thumb, shuffle/repeat, EQ/PL, About). Windowshade chrome is the remaining P5 polish item.
+
+**P4 — authentic EQ + playlist** (implemented): `ClassicEqDeck` renders `eqmain.bmp` at 275×116 with the skin titlebar/close, ON/AUTO/PRESETS button states, the 113×19 response graph with a live spline, and 11 faders (preamp + 10 bands) using the 28 pre-rendered 14×63 slider backgrounds and 11×11 thumbs; vertical drags and the +12/0/-12 shortcuts are mapped. `ClassicPlaylistDeck` renders a resizable `pledit.bmp` 9-patch — fixed top corners/title, tiled top strip, seam-free stretched side rails, fixed bottom-left/right art with tiled filler, skin window buttons and scrollbar handle — with the skin's ADD/REM/SEL/MISC/LIST buttons wired to the existing menus, `pledit.txt` list colors, and the bottom-bar running time plus mini transport. Verified on a TopazAmp skin in portrait and landscape, including EQ on/off, fader drags, presets, EQ close and playlist close.
+
+**P5 — polish** (implemented): authentic windowshade (`titlebar.bmp` 275×14 shade row, `text.bmp` mini-time, shade position thumb, mini transport/seek hit targets, expand/close buttons); pressed sprite frames for the main transport/shuffle/repeat/EQ/PL and titlebar buttons, the EQ ON/AUTO/PRESETS buttons and the playlist menu buttons; and PNG-only `.wsz` support (sprite lookup tries `.bmp` then `.png` in the archive, sampler, atlases, preview and repository checks). Added `SkinSpritesTest` coverage for all new regions and a PNG fixture verified on-device (`TopazPNG.wsz`). Signed release APK built with the privacy gate and sideloaded over the existing release install on the physical phone without losing data.
+
+---
+
 ## Build & Sideload Instructions
 
 ```bash

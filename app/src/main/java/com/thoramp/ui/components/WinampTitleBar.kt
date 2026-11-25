@@ -1,5 +1,6 @@
 package com.thoramp.ui.components
 
+import com.thoramp.ui.skin.LocalThorSkin
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -25,7 +26,6 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.thoramp.ui.theme.ThorColors
 
 /**
  * Classic Winamp 2.x metallic titlebar with dual gold/amber horizontal grip bars,
@@ -42,6 +42,7 @@ fun WinampTitleBar(
     onLeftClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier
 ) {
+    val skin = LocalThorSkin.current.palette
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -71,7 +72,7 @@ fun WinampTitleBar(
                         lineTo(size.width * 0.52f, size.height * 0.42f)
                         close()
                     }
-                    drawPath(path, color = ThorColors.ThorGold)
+                    drawPath(path, color = skin.ThorGold)
                 }
             }
             Spacer(Modifier.width(4.dp))
@@ -81,7 +82,7 @@ fun WinampTitleBar(
 
         Text(
             text = title,
-            color = if (active) ThorColors.TitleText else ThorColors.TitleTextInactive,
+            color = if (active) skin.TitleText else skin.TitleTextInactive,
             fontSize = 11.sp,
             fontWeight = FontWeight.ExtraBold,
             fontFamily = FontFamily.Monospace,
@@ -107,10 +108,11 @@ fun WinampTitleBar(
 
 @Composable
 private fun GoldGripBar(active: Boolean, modifier: Modifier = Modifier) {
+    val skin = LocalThorSkin.current.palette
     Canvas(modifier = modifier.height(8.dp)) {
-        val topBar = if (active) ThorColors.GoldHighlight else Color(0xFF7B8296)
-        val midBar = if (active) ThorColors.GoldMid else Color(0xFF565C70)
-        val shadow = if (active) ThorColors.GoldShadow else Color(0xFF282C3B)
+        val topBar = if (active) skin.GoldHighlight else Color(0xFF7B8296)
+        val midBar = if (active) skin.GoldMid else Color(0xFF565C70)
+        val shadow = if (active) skin.GoldShadow else Color(0xFF282C3B)
 
         val h = size.height
         // Top beveled bar
@@ -125,18 +127,19 @@ private fun GoldGripBar(active: Boolean, modifier: Modifier = Modifier) {
 
 @Composable
 private fun TitleMiniButton(symbol: String, onClick: () -> Unit) {
+    val skin = LocalThorSkin.current.palette
     Box(
         modifier = Modifier
             .size(16.dp)
             .background(
-                Brush.verticalGradient(listOf(ThorColors.GoldHighlight, ThorColors.GoldMid, ThorColors.GoldShadow))
+                Brush.verticalGradient(listOf(skin.GoldHighlight, skin.GoldMid, skin.GoldShadow))
             )
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = symbol,
-            color = ThorColors.ChassisBorderDark,
+            color = skin.ChassisBorderDark,
             fontSize = 10.sp,
             fontWeight = FontWeight.Black,
             lineHeight = 10.sp

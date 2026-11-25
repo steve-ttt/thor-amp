@@ -15,8 +15,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.dp
+import com.thoramp.ui.skin.LocalThorSkin
 import com.thoramp.data.Track
-import com.thoramp.ui.theme.ThorColors
 
 /**
  * Classic Winamp glowing neon-green 7-segment LED clock with play/pause/stop glyph.
@@ -32,6 +32,7 @@ fun LedTimeDisplay(
     onToggleMode: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val skin = LocalThorSkin.current.palette
     val formatted = Track.formatLedTimer(positionMs, remaining = showRemaining, totalMs = durationMs)
     val isNegative = formatted.startsWith("-")
     val digits = formatted.removePrefix("-") // "MM:SS"
@@ -46,12 +47,12 @@ fun LedTimeDisplay(
             val h = size.height
             // Small status LEDs on left
             drawRect(
-                color = if (isPlaying) ThorColors.LedGreen else ThorColors.LedGreenDim,
+                color = if (isPlaying) skin.LedGreen else skin.LedGreenDim,
                 topLeft = Offset(0f, h * 0.16f),
                 size = Size(w * 0.22f, w * 0.22f)
             )
             drawRect(
-                color = if (isPaused) ThorColors.LedAmber else if (!isPlaying) ThorColors.LedRed.copy(alpha = 0.7f) else Color(0xFF280808),
+                color = if (isPaused) skin.LedAmber else if (!isPlaying) skin.LedRed.copy(alpha = 0.7f) else Color(0xFF280808),
                 topLeft = Offset(0f, h * 0.56f),
                 size = Size(w * 0.22f, w * 0.22f)
             )
@@ -67,14 +68,14 @@ fun LedTimeDisplay(
                         lineTo(ix, h * 0.86f)
                         close()
                     }
-                    drawPath(p, color = ThorColors.LedGreen)
+                    drawPath(p, color = skin.LedGreen)
                 }
                 isPaused -> {
-                    drawRect(ThorColors.LedGreen, Offset(ix, h * 0.18f), Size(iw * 0.36f, h * 0.64f))
-                    drawRect(ThorColors.LedGreen, Offset(ix + iw * 0.58f, h * 0.18f), Size(iw * 0.36f, h * 0.64f))
+                    drawRect(skin.LedGreen, Offset(ix, h * 0.18f), Size(iw * 0.36f, h * 0.64f))
+                    drawRect(skin.LedGreen, Offset(ix + iw * 0.58f, h * 0.18f), Size(iw * 0.36f, h * 0.64f))
                 }
                 else -> {
-                    drawRect(ThorColors.LedGreen.copy(alpha = 0.85f), Offset(ix, h * 0.24f), Size(iw * 0.85f, h * 0.52f))
+                    drawRect(skin.LedGreen.copy(alpha = 0.85f), Offset(ix, h * 0.24f), Size(iw * 0.85f, h * 0.52f))
                 }
             }
         }
@@ -83,8 +84,8 @@ fun LedTimeDisplay(
 
         // 7-segment clock canvas
         Canvas(modifier = Modifier.width(78.dp).height(26.dp)) {
-            val lit = ThorColors.LedGreen
-            val dim = ThorColors.LedGreenDim
+            val lit = skin.LedGreen
+            val dim = skin.LedGreenDim
             var cursorX = 0f
 
             // Optional minus sign for remaining time

@@ -20,6 +20,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import com.thoramp.ui.skin.LocalThorSkin
 import com.thoramp.BuildConfig
 import com.thoramp.audio.AudioStreamInfo
 import com.thoramp.data.Track
@@ -27,7 +28,6 @@ import com.thoramp.ui.components.ThorMjolnirEmblemButton
 import com.thoramp.ui.components.WinampLedToggleButton
 import com.thoramp.ui.components.WinampTextButton
 import com.thoramp.ui.components.WinampTitleBar
-import com.thoramp.ui.theme.ThorColors
 import com.thoramp.ui.theme.winampChassis
 import com.thoramp.ui.theme.winampRecessedLcd
 
@@ -40,6 +40,7 @@ fun TrackInfoDialog(
     streamInfo: AudioStreamInfo,
     onDismiss: () -> Unit
 ) {
+    val skin = LocalThorSkin.current.palette
     val bitrate = streamInfo.bitrateKbps.takeIf { it > 0 } ?: track.bitrateKbps
     val sampleRate = streamInfo.sampleRateHz.takeIf { it > 0 } ?: track.sampleRateHz
     val channels = streamInfo.channelCount.takeIf { it > 0 } ?: track.channelCount
@@ -95,8 +96,10 @@ fun AboutPrivacyDialog(
     keepScreenOn: Boolean,
     onToggleSingleTap: () -> Unit,
     onToggleKeepScreenOn: () -> Unit,
+    onOpenSkins: () -> Unit,
     onDismiss: () -> Unit
 ) {
+    val skin = LocalThorSkin.current.palette
     val context = LocalContext.current
     val declaredPermissions = remember(context) {
         runCatching {
@@ -140,14 +143,14 @@ fun AboutPrivacyDialog(
                     Column {
                         Text(
                             text = "THOR-AMP v${BuildConfig.VERSION_NAME}",
-                            color = ThorColors.GoldHighlight,
+                            color = skin.GoldHighlight,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.ExtraBold,
                             fontFamily = FontFamily.Monospace
                         )
                         Text(
                             text = "Pure 90s Local Audio. Zero Cloud. Zero Telemetry.",
-                            color = ThorColors.LabelLight,
+                            color = skin.LabelLight,
                             fontSize = 10.sp,
                             fontFamily = FontFamily.Monospace
                         )
@@ -164,7 +167,7 @@ fun AboutPrivacyDialog(
                 ) {
                     Text(
                         text = "LIVE OS PERMISSION AUDIT:",
-                        color = ThorColors.GoldHighlight,
+                        color = skin.GoldHighlight,
                         fontSize = 10.sp,
                         fontWeight = FontWeight.Bold,
                         fontFamily = FontFamily.Monospace
@@ -184,7 +187,7 @@ fun AboutPrivacyDialog(
                     ) {
                         Text(
                             text = "SINGLE-TAP PLAYLIST TO PLAY",
-                            color = ThorColors.LabelLight,
+                            color = skin.LabelLight,
                             fontSize = 10.sp,
                             fontFamily = FontFamily.Monospace
                         )
@@ -202,7 +205,7 @@ fun AboutPrivacyDialog(
                     ) {
                         Text(
                             text = "KEEP SCREEN ON (A)",
-                            color = ThorColors.LabelLight,
+                            color = skin.LabelLight,
                             fontSize = 10.sp,
                             fontFamily = FontFamily.Monospace
                         )
@@ -216,7 +219,12 @@ fun AboutPrivacyDialog(
                 }
 
                 Spacer(Modifier.height(2.dp))
-                Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    WinampTextButton(text = "SKINS…", onClick = onOpenSkins)
                     WinampTextButton(text = "CLOSE", onClick = onDismiss)
                 }
             }
@@ -226,17 +234,18 @@ fun AboutPrivacyDialog(
 
 @Composable
 private fun InfoRow(label: String, value: String) {
+    val skin = LocalThorSkin.current.palette
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Text(
             text = "$label:",
-            color = ThorColors.GoldHighlight,
+            color = skin.GoldHighlight,
             fontSize = 10.sp,
             fontWeight = FontWeight.Bold,
             fontFamily = FontFamily.Monospace
         )
         Text(
             text = value,
-            color = ThorColors.LedGreen,
+            color = skin.LedGreen,
             fontSize = 10.5.sp,
             fontFamily = FontFamily.Monospace
         )
@@ -245,16 +254,17 @@ private fun InfoRow(label: String, value: String) {
 
 @Composable
 private fun AuditLine(label: String, ok: Boolean, okText: String) {
+    val skin = LocalThorSkin.current.palette
     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
         Text(
             text = label,
-            color = ThorColors.LabelLight,
+            color = skin.LabelLight,
             fontSize = 10.sp,
             fontFamily = FontFamily.Monospace
         )
         Text(
             text = if (ok) "✓ $okText" else "✗ PRESENT",
-            color = if (ok) ThorColors.LedGreen else ThorColors.LedRed,
+            color = if (ok) skin.LedGreen else skin.LedRed,
             fontSize = 10.sp,
             fontWeight = FontWeight.Bold,
             fontFamily = FontFamily.Monospace

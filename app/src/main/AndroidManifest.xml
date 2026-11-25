@@ -27,6 +27,8 @@
     <application
         android:name=".ThorAmpApp"
         android:allowBackup="false"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"
         android:roundIcon="@mipmap/ic_launcher_round"
@@ -52,10 +54,12 @@
             </intent-filter>
         </activity>
 
+        <!-- Exported so system media controllers/Bluetooth can bind to the session. -->
         <service
             android:name=".audio.ThorPlaybackService"
             android:exported="true"
-            android:foregroundServiceType="mediaPlayback">
+            android:foregroundServiceType="mediaPlayback"
+            tools:ignore="ExportedService">
             <intent-filter>
                 <action android:name="androidx.media3.session.MediaSessionService" />
             </intent-filter>

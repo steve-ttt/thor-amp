@@ -10,9 +10,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.unit.dp
+import com.thoramp.ui.skin.LocalThorSkin
+import com.thoramp.ui.skin.SkinPalette
 import com.thoramp.audio.VisualizerSnapshot
 import com.thoramp.data.VisualizerMode
-import com.thoramp.ui.theme.ThorColors
 
 /**
  * Authentic Winamp 2.x 19-band segmented spectrum analyzer (with falling peak dots)
@@ -25,17 +26,18 @@ fun SpectrumCanvas(
     onCycleMode: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val skin = LocalThorSkin.current.palette
     Canvas(
         modifier = modifier.clickable(onClick = onCycleMode)
     ) {
-        drawRect(color = ThorColors.LcdBlack)
+        drawRect(color = skin.LcdBlack)
 
         // Subtle dotted blue baseline just like classic Winamp 2.x
         val dotStep = 4.dp.toPx()
         var dx = 2f
         while (dx < size.width) {
             drawRect(
-                color = ThorColors.ScopeGrid,
+                color = skin.ScopeGrid,
                 topLeft = Offset(dx, size.height - 2f),
                 size = Size(2f, 2f)
             )
@@ -44,13 +46,16 @@ fun SpectrumCanvas(
 
         when (mode) {
             VisualizerMode.OFF -> Unit
-            VisualizerMode.SPECTRUM -> drawSpectrumBars(snapshot)
-            VisualizerMode.OSCILLOSCOPE -> drawOscilloscope(snapshot)
+            VisualizerMode.SPECTRUM -> drawSpectrumBars(snapshot, skin)
+            VisualizerMode.OSCILLOSCOPE -> drawOscilloscope(snapshot, skin)
         }
     }
 }
 
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawSpectrumBars(snapshot: VisualizerSnapshot) {
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawSpectrumBars(
+    snapshot: VisualizerSnapshot,
+    skin: SkinPalette
+) {
     val bands = snapshot.bands
     val peaks = snapshot.peaks
     val count = bands.size
@@ -75,7 +80,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawSpectrumBars(sn
             val frac = b.toFloat() / (brickCount - 1).coerceAtLeast(1)
             val y = usableH - (b + 1) * brickH - b * brickGap
             drawRect(
-                color = ThorColors.heatColorForFraction(frac),
+                color = skin.heatColorForFraction(frac),
                 topLeft = Offset(x, y),
                 size = Size(barW, brickH)
             )
@@ -86,7 +91,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawSpectrumBars(sn
             val peakBrick = ((peak * brickCount).toInt()).coerceIn(0, brickCount - 1)
             val py = (usableH - (peakBrick + 1) * brickH - peakBrick * brickGap).coerceAtLeast(0f)
             drawRect(
-                color = ThorColors.PeakCap,
+                color = skin.PeakCap,
                 topLeft = Offset(x, py),
                 size = Size(barW, brickH.coerceAtMost(2.dp.toPx()))
             )
@@ -94,7 +99,10 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawSpectrumBars(sn
     }
 }
 
-private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawOscilloscope(snapshot: VisualizerSnapshot) {
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawOscilloscope(
+    snapshot: VisualizerSnapshot,
+    skin: SkinPalette
+) {
     val wave = snapshot.waveform
     if (wave.isEmpty()) return
 
@@ -111,7 +119,7 @@ private fun androidx.compose.ui.graphics.drawscope.DrawScope.drawOscilloscope(sn
 
     drawPath(
         path = path,
-        color = ThorColors.LedGreenBright,
+        color = skin.LedGreenBright,
         style = Stroke(width = 1.5.dp.toPx())
     )
     // Center hairline glow

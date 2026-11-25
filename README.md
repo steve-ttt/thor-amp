@@ -10,6 +10,10 @@
 | :---: | :---: |
 | ![Thor-Amp playing local audio with 19-band live FFT spectrum analyzer, 10-band EQ, and Playlist](docs/screenshots/thoramp_playing.png) | ![Thor-Amp live runtime OS Permission Audit showing zero network or microphone permissions](docs/screenshots/thoramp_privacy.png) |
 
+### Imported Winamp 2.x skin (TopazAmp)
+
+![Thor-Amp rendering an imported TopazAmp .wsz skin with authentic main window, equalizer and playlist chrome](docs/screenshots/thoramp_winamp_skin.png)
+
 ---
 
 ## Features
@@ -18,6 +22,7 @@
   - **Main Deck**: Classic 3D beveled chrome, 7-segment LED time display, scrolling track marquee, transport & shuffle/repeat controls, volume and stereo balance sliders, and compact **Windowshade** mode.
   - **10-Band Graphic Equalizer**: Custom Media3 PCM `AudioProcessor` (`ThorAudioProcessor`) implementing a preamp (`-12 dB` to `+12 dB`), 10 peaking biquad filters (`60`, `170`, `310`, `600`, `1K`, `3K`, `6K`, `12K`, `14K`, `16K` Hz), live Catmull-Rom response spline, stereo balance, and a warm `tanh` soft-clipping limiter above 0.90 FS. Includes **19 built-in presets** (including *Flat*, *Mjölnir Thunder*, *Rock*, *Metal*, *Classical*, *Techno*, *Headphones*, etc.) plus custom preset save/delete.
   - **Playlist Editor**: Classic `ADD` / `REM` / `SEL` / `MISC` / `LIST` controls, track metadata inspector, Room persistence, and offline `.m3u` / `.m3u8` / `.pls` import and `.m3u8` export.
+  - **Skins**: Four built-in palette skins (*Classic Slate*, *Mjölnir Gold*, *Amber CRT*, *Ice Blue*) plus **importable Winamp 2.x `.wsz` skins**. Imported skins render their real **275×116 sprite art** for the main window — skin titlebar/window buttons, transport, volume/balance, seek bar, `numbers.bmp` clock, `playpaus`/`monoster`, and the `text.bmp` bitmap marquee, kbps and kHz readouts — scaled uniformly to fit the screen, an authentic **windowshade** bar, the skin's **equalizer** (`eqmain.bmp`, 28 real fader states), and a resizable **playlist editor** (`pledit.bmp` chrome, skin buttons and scrollbar). `.wsz` archives with either BMP or PNG sprites are supported. Open **About → SKINS** to apply, import or delete a skin. See [docs/winamp-skins-plan.md](docs/winamp-skins-plan.md).
 - **Zero-Permission 60fps Visualizer**
   - 19-band Radix-2 FFT Spectrum Analyzer and Oscilloscope tapped directly from Thor-Amp's own decoded PCM stream — **no `RECORD_AUDIO` microphone permission required**.
 - **Flexible Local File & Folder Playback**

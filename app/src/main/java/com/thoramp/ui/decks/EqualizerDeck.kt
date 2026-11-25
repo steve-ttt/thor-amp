@@ -23,13 +23,15 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.thoramp.ui.skin.ClassicEqDeck
+import com.thoramp.ui.skin.LocalThorSkin
 import com.thoramp.audio.EqPreset
 import com.thoramp.audio.EqState
+import com.thoramp.data.skin.WszAtlases
 import com.thoramp.ui.components.WinampLedToggleButton
 import com.thoramp.ui.components.WinampTextButton
 import com.thoramp.ui.components.WinampTitleBar
 import com.thoramp.ui.components.WinampVerticalEqSlider
-import com.thoramp.ui.theme.ThorColors
 import com.thoramp.ui.theme.winampChassis
 import com.thoramp.ui.theme.winampRecessedLcd
 
@@ -49,8 +51,24 @@ fun EqualizerDeck(
     onBandChange: (Int, Float) -> Unit,
     onOpenPresets: () -> Unit,
     onCloseEq: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    atlases: WszAtlases? = null
 ) {
+    if (atlases?.eqmain != null) {
+        ClassicEqDeck(
+            eqState = eqState,
+            atlases = atlases,
+            onToggleEnabled = onToggleEnabled,
+            onToggleAuto = onToggleAuto,
+            onPreampChange = onPreampChange,
+            onBandChange = onBandChange,
+            onOpenPresets = onOpenPresets,
+            onCloseEq = onCloseEq,
+            modifier = modifier
+        )
+        return
+    }
+    val skin = LocalThorSkin.current.palette
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -136,7 +154,7 @@ fun EqualizerDeck(
                     Spacer(Modifier.height(3.dp))
                     Text(
                         text = "PREAMP",
-                        color = ThorColors.LabelLight,
+                        color = skin.LabelLight,
                         fontSize = 8.sp,
                         fontWeight = FontWeight.Bold,
                         fontFamily = FontFamily.Monospace,
@@ -153,9 +171,9 @@ fun EqualizerDeck(
                     verticalArrangement = Arrangement.SpaceBetween,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text("+12dB", color = ThorColors.GoldHighlight, fontSize = 8.sp, fontFamily = FontFamily.Monospace)
-                    Text(" 0dB", color = ThorColors.GoldHighlight, fontSize = 8.sp, fontFamily = FontFamily.Monospace)
-                    Text("-12dB", color = ThorColors.GoldHighlight, fontSize = 8.sp, fontFamily = FontFamily.Monospace)
+                    Text("+12dB", color = skin.GoldHighlight, fontSize = 8.sp, fontFamily = FontFamily.Monospace)
+                    Text(" 0dB", color = skin.GoldHighlight, fontSize = 8.sp, fontFamily = FontFamily.Monospace)
+                    Text("-12dB", color = skin.GoldHighlight, fontSize = 8.sp, fontFamily = FontFamily.Monospace)
                 }
 
                 // 10 Classic Winamp Bands
@@ -180,7 +198,7 @@ fun EqualizerDeck(
                             Spacer(Modifier.height(3.dp))
                             Text(
                                 text = EqPreset.BAND_LABELS[i],
-                                color = ThorColors.LabelLight,
+                                color = skin.LabelLight,
                                 fontSize = 8.sp,
                                 fontWeight = FontWeight.Bold,
                                 fontFamily = FontFamily.Monospace,
@@ -202,6 +220,7 @@ private fun EqSplineCanvas(
     enabled: Boolean,
     modifier: Modifier = Modifier
 ) {
+    val skin = LocalThorSkin.current.palette
     Canvas(modifier = modifier.padding(horizontal = 3.dp, vertical = 3.dp)) {
         val w = size.width
         val h = size.height
@@ -248,9 +267,9 @@ private fun EqSplineCanvas(
 
             if (s > 0) {
                 val color = if (enabled) {
-                    ThorColors.heatColorForFraction(norm)
+                    skin.heatColorForFraction(norm)
                 } else {
-                    ThorColors.LabelMuted.copy(alpha = 0.5f)
+                    skin.LabelMuted.copy(alpha = 0.5f)
                 }
                 drawLine(
                     color = color,

@@ -4,7 +4,7 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- Mjölnir steel hammer silhouette behind the golden lightning bolt -->
+    <!-- Mjölnir steel hammer silhouette -->
     <path
         android:fillColor="#FF7E89A3"
         android:strokeColor="#FF222738"
@@ -14,20 +14,35 @@
     <path
         android:fillColor="#FFB4BED6"
         android:pathData="M31,30 L77,30 L79,34 L29,34 Z" />
-    <!-- Hammer handle -->
+    <!-- Thick warm-wood handle -->
     <path
-        android:fillColor="#FF6B5335"
-        android:strokeColor="#FF222738"
+        android:fillColor="#FF9A6634"
+        android:strokeColor="#FF33200E"
         android:strokeWidth="2"
-        android:pathData="M48,56 L60,56 L59,83 L49,83 Z" />
-    <!-- Classic Winamp-inspired golden lightning bolt foreground -->
+        android:pathData="M42,56 L66,56 L66,84 L42,84 Z" />
     <path
-        android:fillColor="#FFFFB300"
-        android:strokeColor="#FF2B1800"
+        android:fillColor="#FFD9A45B"
+        android:pathData="M51,58 L57,58 L57,82 L51,82 Z" />
+    <!-- Pommel cap -->
+    <path
+        android:fillColor="#FFC08A48"
+        android:strokeColor="#FF33200E"
         android:strokeWidth="2"
-        android:pathData="M58,20 L38,54 L53,54 L45,86 L72,46 L56,46 Z" />
-    <!-- Bright electric inner highlight -->
-    <path
-        android:fillColor="#FFFFF176"
-        android:pathData="M56,26 L43,51 L54,51 L49,75 L66,49 L54,49 Z" />
+        android:pathData="M38,84 L70,84 L70,89 L38,89 Z" />
+    <!-- Golden lightning bolt, centred and tilted 45° -->
+    <group
+        android:pivotX="55"
+        android:pivotY="53"
+        android:rotation="45"
+        android:scaleX="0.8"
+        android:scaleY="0.8">
+        <path
+            android:fillColor="#FFFFB300"
+            android:strokeColor="#FF2B1800"
+            android:strokeWidth="2.5"
+            android:pathData="M58,20 L38,54 L53,54 L45,86 L72,46 L56,46 Z" />
+        <path
+            android:fillColor="#FFFFF176"
+            android:pathData="M56,26 L43,51 L54,51 L49,75 L66,49 L54,49 Z" />
+    </group>
 </vector>

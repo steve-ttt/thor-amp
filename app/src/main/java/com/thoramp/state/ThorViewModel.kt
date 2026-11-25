@@ -5,6 +5,7 @@ import android.content.ComponentName
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
+import androidx.core.net.toUri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
 import androidx.media3.common.Player
@@ -24,8 +25,11 @@ import com.thoramp.data.RepeatMode
 import com.thoramp.data.ThorDatabase
 import com.thoramp.data.Track
 import com.thoramp.data.VisualizerMode
+import com.thoramp.data.skin.SkinRepository
 import com.thoramp.ui.decks.MainDeckState
 import com.thoramp.ui.decks.PlaylistSortMode
+import com.thoramp.ui.skin.BuiltInSkins
+import com.thoramp.ui.skin.ThorSkin
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -62,7 +66,9 @@ data class ThorUiState(
     val statusMessage: String? = null,
     val showPresetsDialog: Boolean = false,
     val trackInfoTarget: Track? = null,
-    val showAboutDialog: Boolean = false
+    val showAboutDialog: Boolean = false,
+    val showSkinsDialog: Boolean = false,
+    val isImportingSkin: Boolean = false
 ) {
     val currentTrack: Track?
         get() = tracks.getOrNull(currentTrackIndex)
@@ -102,6 +108,12 @@ class ThorViewModel(application: Application) : AndroidViewModel(application) {
     val eqState: StateFlow<EqState> = ThorDspBus.eqState
     val visualizer: StateFlow<VisualizerSnapshot> = ThorDspBus.visualizer
     val streamInfo: StateFlow<AudioStreamInfo> = ThorDspBus.streamInfo
+
+    private val skinRepository = SkinRepository(appContext)
+    private val _activeSkin = MutableStateFlow(BuiltInSkins.ClassicSlate)
+    val activeSkin: StateFlow<ThorSkin> = _activeSkin.asStateFlow()
+    private val _skins = MutableStateFlow(BuiltInSkins.all)
+    val skins: StateFlow<List<ThorSkin>> = _skins.asStateFlow()
 
     val customPresets: StateFlow<List<EqPreset>> = dao.observeCustomPresets()
         .map { list -> list.map { it.toEqPreset() } }
@@ -145,6 +157,10 @@ class ThorViewModel(application: Application) : AndroidViewModel(application) {
         val savedTracks = withContext(Dispatchers.IO) { dao.getQueueOnce().map { it.toTrack() } }
 
         ThorDspBus.setEqState(saved.eqState)
+        val installedSkins = skinRepository.loadInstalled()
+        _skins.value = BuiltInSkins.all + installedSkins
+        _activeSkin.value = _skins.value.firstOrNull { it.id == saved.skinId }
+            ?: BuiltInSkins.ClassicSlate
         _uiState.update {
             it.copy(
                 tracks = savedTracks,
@@ -794,6 +810,49 @@ class ThorViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.update { it.copy(showAboutDialog = show) }
     }
 
+    fun setShowSkinsDialog(show: Boolean) {
+        _uiState.update { it.copy(showSkinsDialog = show) }
+    }
+
+    fun selectSkin(skinId: String) {
+        val skin = _skins.value.firstOrNull { it.id == skinId } ?: BuiltInSkins.ClassicSlate
+        _activeSkin.value = skin
+        viewModelScope.launch { prefs.saveSkinId(skin.id) }
+        flashStatus("Skin applied: ${skin.name}")
+    }
+
+    fun importSkin(uri: Uri) {
+        if (_uiState.value.isImportingSkin) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isImportingSkin = true) }
+            flashStatus("Importing skin…")
+            val result = skinRepository.install(uri)
+            _uiState.update { it.copy(isImportingSkin = false) }
+            result
+                .onSuccess { skin ->
+                    _skins.value = BuiltInSkins.all + skinRepository.loadInstalled()
+                    _activeSkin.value = skin
+                    prefs.saveSkinId(skin.id)
+                    flashStatus("Skin imported: ${skin.name}")
+                }
+                .onFailure { error ->
+                    flashStatus("Skin import failed: ${error.message ?: "unknown error"}")
+                }
+        }
+    }
+
+    fun deleteSkin(skinId: String) {
+        viewModelScope.launch {
+            val deleted = skinRepository.delete(skinId)
+            _skins.value = BuiltInSkins.all + skinRepository.loadInstalled()
+            if (_activeSkin.value.id == skinId) {
+                _activeSkin.value = BuiltInSkins.ClassicSlate
+                prefs.saveSkinId(BuiltInSkins.ClassicSlate.id)
+            }
+            flashStatus(if (deleted) "Skin removed" else "Could not remove skin")
+        }
+    }
+
     // --- Helpers ---
 
     private fun persistQueueAsync(tracks: List<Track>) {
@@ -819,7 +878,7 @@ class ThorViewModel(application: Application) : AndroidViewModel(application) {
 
     private fun Track.toMediaItem(): MediaItem = MediaItem.Builder()
         .setMediaId(id)
-        .setUri(Uri.parse(uri))
+        .setUri(uri.toUri())
         .setMediaMetadata(
             MediaMetadata.Builder()
                 .setTitle(title)

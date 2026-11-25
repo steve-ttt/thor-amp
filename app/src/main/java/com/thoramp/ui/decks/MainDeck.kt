@@ -19,9 +19,13 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.thoramp.ui.skin.ClassicMainDeck
+import com.thoramp.ui.skin.ClassicShadeDeck
+import com.thoramp.ui.skin.LocalThorSkin
 import com.thoramp.audio.AudioStreamInfo
 import com.thoramp.audio.VisualizerSnapshot
 import com.thoramp.data.RepeatMode
+import com.thoramp.data.skin.WszAtlases
 import com.thoramp.data.Track
 import com.thoramp.data.VisualizerMode
 import com.thoramp.ui.components.LedTimeDisplay
@@ -34,7 +38,6 @@ import com.thoramp.ui.components.WinampMarquee
 import com.thoramp.ui.components.WinampSeekBar
 import com.thoramp.ui.components.WinampTitleBar
 import com.thoramp.ui.components.WinampTransportButton
-import com.thoramp.ui.theme.ThorColors
 import com.thoramp.ui.theme.winampChassis
 import com.thoramp.ui.theme.winampRecessedLcd
 
@@ -83,8 +86,59 @@ fun MainDeck(
     onSeekFinish: (Float) -> Unit,
     onOpenTrackInfo: () -> Unit,
     onOpenAbout: () -> Unit,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
+    atlases: WszAtlases? = null
 ) {
+    if (atlases?.main != null && state.windowShade) {
+        ClassicShadeDeck(
+            state = state,
+            atlases = atlases,
+            onPrevious = onPrev,
+            onPlay = onPlay,
+            onPause = onPause,
+            onStop = onStop,
+            onNext = onNext,
+            onEject = onEject,
+            onToggleTimeMode = onToggleTimeMode,
+            onToggleWindowShade = onToggleWindowShade,
+            onSeekFinish = onSeekFinish,
+            onOpenAbout = onOpenAbout,
+            modifier = modifier
+        )
+        return
+    }
+
+    if (atlases?.main != null) {
+        ClassicMainDeck(
+            state = state,
+            visualizer = visualizer,
+            atlases = atlases,
+            onPrevious = onPrev,
+            onPlay = onPlay,
+            onPause = onPause,
+            onStop = onStop,
+            onNext = onNext,
+            onEject = onEject,
+            onToggleShuffle = onToggleShuffle,
+            onCycleRepeat = onCycleRepeat,
+            onToggleEq = onToggleEq,
+            onTogglePlaylist = onTogglePlaylist,
+            onToggleWindowShade = onToggleWindowShade,
+            onToggleTimeMode = onToggleTimeMode,
+            onCycleVisualizer = onCycleVisualizer,
+            onToggleKeepScreenOn = onToggleKeepScreenOn,
+            onToggleSingleTap = onToggleSingleTap,
+            onVolumeChange = onVolumeChange,
+            onBalanceChange = onBalanceChange,
+            onSeekFinish = onSeekFinish,
+            onOpenTrackInfo = onOpenTrackInfo,
+            onOpenAbout = onOpenAbout,
+            modifier = modifier
+        )
+        return
+    }
+
+    val skin = LocalThorSkin.current.palette
     val marqueeText = if (state.currentTrack != null && state.currentTrackIndex >= 0) {
         val dur = Track.formatDuration(state.durationMs.takeIf { it > 0L } ?: state.currentTrack.durationMs)
         "${state.currentTrackIndex + 1}. ${state.currentTrack.displayLabel} ($dur)   ***   "
@@ -131,7 +185,7 @@ fun MainDeck(
                 ) {
                     Text(
                         text = Track.formatLedTimer(state.positionMs, state.showRemainingTime, state.durationMs),
-                        color = ThorColors.LedGreen,
+                        color = skin.LedGreen,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
                         fontFamily = FontFamily.Monospace
@@ -224,22 +278,22 @@ fun MainDeck(
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                             MiniLcdBadge(if (effectiveBitrate > 0) "$effectiveBitrate" else "---")
-                            Text("kbps", color = ThorColors.LabelLight, fontSize = 9.5.sp, fontFamily = FontFamily.Monospace)
+                            Text("kbps", color = skin.LabelLight, fontSize = 9.5.sp, fontFamily = FontFamily.Monospace)
                             MiniLcdBadge("$effectiveKhz")
-                            Text("kHz", color = ThorColors.LabelLight, fontSize = 9.5.sp, fontFamily = FontFamily.Monospace)
+                            Text("kHz", color = skin.LabelLight, fontSize = 9.5.sp, fontFamily = FontFamily.Monospace)
                         }
 
                         Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
                             Text(
                                 text = "mono",
-                                color = if (!isStereo) ThorColors.LedGreen else ThorColors.LabelMuted.copy(alpha = 0.55f),
+                                color = if (!isStereo) skin.LedGreen else skin.LabelMuted.copy(alpha = 0.55f),
                                 fontSize = 9.5.sp,
                                 fontWeight = if (!isStereo) FontWeight.Bold else FontWeight.Normal,
                                 fontFamily = FontFamily.Monospace
                             )
                             Text(
                                 text = "stereo",
-                                color = if (isStereo) ThorColors.LedGreen else ThorColors.LabelMuted.copy(alpha = 0.55f),
+                                color = if (isStereo) skin.LedGreen else skin.LabelMuted.copy(alpha = 0.55f),
                                 fontSize = 9.5.sp,
                                 fontWeight = if (isStereo) FontWeight.Bold else FontWeight.Normal,
                                 fontFamily = FontFamily.Monospace
@@ -332,7 +386,7 @@ fun MainDeck(
                     text = "REP",
                     active = state.repeatMode != RepeatMode.OFF,
                     badge = if (state.repeatMode == RepeatMode.ONE) "1" else null,
-                    ledColor = if (state.repeatMode == RepeatMode.ONE) ThorColors.LedAmber else ThorColors.LedGreenBright,
+                    ledColor = if (state.repeatMode == RepeatMode.ONE) skin.LedAmber else skin.LedGreenBright,
                     onClick = onCycleRepeat,
                     height = 30.dp,
                     fontSize = 8.5.sp
@@ -347,9 +401,10 @@ fun MainDeck(
 
 @Composable
 private fun ClutterLetter(letter: String, active: Boolean, onClick: () -> Unit) {
+    val skin = LocalThorSkin.current.palette
     Text(
         text = letter,
-        color = if (active) ThorColors.LedAmber else Color(0xFF3E465E),
+        color = if (active) skin.LedAmber else Color(0xFF3E465E),
         fontSize = 8.5.sp,
         fontWeight = FontWeight.Bold,
         fontFamily = FontFamily.Monospace,
@@ -360,6 +415,7 @@ private fun ClutterLetter(letter: String, active: Boolean, onClick: () -> Unit) 
 
 @Composable
 private fun MiniLcdBadge(value: String) {
+    val skin = LocalThorSkin.current.palette
     Box(
         modifier = Modifier
             .winampRecessedLcd(bevelWidth = 1.dp)
@@ -368,7 +424,7 @@ private fun MiniLcdBadge(value: String) {
     ) {
         Text(
             text = value,
-            color = ThorColors.LedGreen,
+            color = skin.LedGreen,
             fontSize = 9.5.sp,
             fontWeight = FontWeight.Bold,
             fontFamily = FontFamily.Monospace

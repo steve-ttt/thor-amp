@@ -4,6 +4,7 @@ import android.content.ContentUris
 import android.content.Context
 import android.media.MediaMetadataRetriever
 import android.net.Uri
+import androidx.core.net.toUri
 import android.os.Build
 import android.provider.DocumentsContract
 import android.provider.MediaStore
@@ -207,7 +208,7 @@ object LocalFileScanner {
 
     suspend fun isUriReadable(context: Context, uriString: String): Boolean = withContext(Dispatchers.IO) {
         runCatching {
-            val uri = Uri.parse(uriString)
+            val uri = uriString.toUri()
             context.contentResolver.openAssetFileDescriptor(uri, "r")?.use { true } ?: false
         }.getOrDefault(false)
     }

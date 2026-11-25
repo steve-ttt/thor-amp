@@ -12,7 +12,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.thoramp.ui.theme.ThorColors
+import com.thoramp.ui.skin.LocalThorSkin
 import com.thoramp.ui.theme.winampRecessedLcd
 
 /**
@@ -23,6 +23,7 @@ fun WinampMarquee(
     text: String,
     modifier: Modifier = Modifier
 ) {
+    val skin = LocalThorSkin.current.palette
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -32,7 +33,7 @@ fun WinampMarquee(
     ) {
         Text(
             text = text.uppercase(),
-            color = ThorColors.LedGreen,
+            color = skin.LedGreen,
             fontSize = 11.5.sp,
             fontWeight = FontWeight.Bold,
             fontFamily = FontFamily.Monospace,
