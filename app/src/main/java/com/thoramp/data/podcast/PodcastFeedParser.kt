@@ -38,7 +38,7 @@ data class ParsedFeed(
  */
 object PodcastFeedParser {
 
-    private const val MAX_EPISODES = 500
+    private const val MAX_EPISODES = 2000
     private val dateFormats = listOf(
         DateTimeFormatter.RFC_1123_DATE_TIME,
         DateTimeFormatter.ofPattern("EEE, dd MMM yyyy HH:mm:ss Z", Locale.ENGLISH),

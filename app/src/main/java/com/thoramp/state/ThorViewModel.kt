@@ -1171,7 +1171,10 @@ class ThorViewModel(application: Application) : AndroidViewModel(application) {
             var failed = 0
             for (feed in feeds) {
                 val result = runCatching {
-                    val fetched = feedFetcher.fetchFeed(feed.feedUrl, feed.etag, feed.lastModified)
+                    // Manual refresh intentionally bypasses validators so a feed that was
+                    // previously truncated/updated is fully re-read. The background
+                    // worker still uses ETag/Last-Modified.
+                    val fetched = feedFetcher.fetchFeed(feed.feedUrl)
                     if (fetched.notModified) return@runCatching 0
                     val parsed = withContext(Dispatchers.IO) {
                         podcastParser.parse(fetched.body, feed.feedUrl)
