@@ -6,9 +6,12 @@ import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import com.thoramp.audio.ThorDspBus
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -62,5 +65,15 @@ class ThorAmpInstrumentedTest {
         composeRule.onNodeWithText("✓ BLOCKED BY OS (ABSENT)").assertIsDisplayed()
         composeRule.onNodeWithText("✓ ABSENT (DIRECT PCM FFT)").assertIsDisplayed()
         composeRule.onNodeWithText("CLOSE").performClick()
+    }
+
+    @Test
+    fun visualizerWorkIsGatedByActivityVisibility() {
+        composeRule.waitForIdle()
+        assertTrue("UI should be marked active while resumed", ThorDspBus.uiActive.value)
+
+        composeRule.activityRule.scenario.moveToState(Lifecycle.State.CREATED)
+        composeRule.waitForIdle()
+        assertFalse("UI should be inactive after backgrounding", ThorDspBus.uiActive.value)
     }
 }

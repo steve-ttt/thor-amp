@@ -14,12 +14,14 @@ import kotlin.math.sqrt
  */
 class BiquadFilter(private val maxChannels: Int = 8) {
 
-    @Volatile private var b0 = 1.0
-    @Volatile private var b1 = 0.0
-    @Volatile private var b2 = 0.0
-    @Volatile private var a1 = 0.0
-    @Volatile private var a2 = 0.0
-    @Volatile private var bypass = true
+    // Coefficients are configured and consumed on the audio processing thread only.
+    // Keeping them non-volatile avoids memory barriers on every sample.
+    private var b0 = 1.0
+    private var b1 = 0.0
+    private var b2 = 0.0
+    private var a1 = 0.0
+    private var a2 = 0.0
+    private var bypass = true
 
     private val z1 = DoubleArray(maxChannels)
     private val z2 = DoubleArray(maxChannels)

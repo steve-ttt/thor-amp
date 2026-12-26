@@ -36,6 +36,14 @@ object ThorDspBus {
     private val _streamInfo = MutableStateFlow(AudioStreamInfo())
     val streamInfo: StateFlow<AudioStreamInfo> = _streamInfo.asStateFlow()
 
+    /** True while MainActivity is visible; lets the service pause background visualizer work. */
+    private val _uiActive = MutableStateFlow(false)
+    val uiActive: StateFlow<Boolean> = _uiActive.asStateFlow()
+
+    fun setUiActive(active: Boolean) {
+        _uiActive.value = active
+    }
+
     @Volatile
     var onEqChangedListener: ((EqState) -> Unit)? = null
 
