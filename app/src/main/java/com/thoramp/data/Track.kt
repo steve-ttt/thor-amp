@@ -23,7 +23,9 @@ data class Track(
     val artworkUrl: String = "",
     val sourceType: SourceType = SourceType.LOCAL,
     val parentId: String = "",
-    val publishedAt: Long = 0L
+    val publishedAt: Long = 0L,
+    val downloadedPath: String = "",
+    val played: Boolean = false
 ) {
     val displayLabel: String
         get() = when {

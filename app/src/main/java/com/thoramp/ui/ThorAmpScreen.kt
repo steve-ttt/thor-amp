@@ -26,6 +26,7 @@ import com.thoramp.ui.decks.EqPresetsDialog
 import com.thoramp.ui.decks.EqualizerDeck
 import com.thoramp.ui.decks.MainDeck
 import com.thoramp.ui.decks.PlaylistDeck
+import com.thoramp.ui.decks.PodcastFeedsDialog
 import com.thoramp.ui.decks.TrackInfoDialog
 
 /**
@@ -52,6 +53,7 @@ fun ThorAmpScreen(
     val skins by viewModel.skins.collectAsStateWithLifecycle()
     val activeSkin by viewModel.activeSkin.collectAsStateWithLifecycle()
     val atlases = rememberWszAtlases(activeSkin)
+    val podcastFeeds by viewModel.podcastFeeds.collectAsStateWithLifecycle()
 
     val mainDeckState = ui.toMainDeckState(eq, streamInfo)
 
@@ -133,6 +135,10 @@ fun ThorAmpScreen(
                         onRefreshPodcasts = viewModel::refreshPodcastFeeds,
                         playlistFilter = ui.playlistFilter,
                         onFilterChange = viewModel::setPlaylistFilter,
+                        downloadingIds = ui.downloadingIds,
+                        downloadProgress = ui.downloadProgress,
+                        onDownloadEpisode = viewModel::downloadEpisode,
+                        onManagePodcasts = { viewModel.setShowManagePodcastsDialog(true) },
                         onScanDeviceMusic = onScanDeviceMusic,
                         onRemoveSelected = viewModel::removeSelected,
                         onCropSelected = viewModel::cropSelected,
@@ -223,6 +229,10 @@ fun ThorAmpScreen(
                         onRefreshPodcasts = viewModel::refreshPodcastFeeds,
                         playlistFilter = ui.playlistFilter,
                         onFilterChange = viewModel::setPlaylistFilter,
+                        downloadingIds = ui.downloadingIds,
+                        downloadProgress = ui.downloadProgress,
+                        onDownloadEpisode = viewModel::downloadEpisode,
+                        onManagePodcasts = { viewModel.setShowManagePodcastsDialog(true) },
                         onScanDeviceMusic = onScanDeviceMusic,
                         onRemoveSelected = viewModel::removeSelected,
                         onCropSelected = viewModel::cropSelected,
@@ -304,6 +314,18 @@ fun ThorAmpScreen(
             error = ui.podcastError,
             onAdd = viewModel::addPodcastFeed,
             onDismiss = { viewModel.setShowAddPodcastDialog(false) }
+        )
+    }
+
+    if (ui.showManagePodcastsDialog) {
+        PodcastFeedsDialog(
+            feeds = podcastFeeds,
+            autoRefresh = ui.podcastAutoRefresh,
+            isRefreshing = ui.isScanning,
+            onToggleAutoRefresh = viewModel::setPodcastAutoRefresh,
+            onRefresh = viewModel::refreshPodcastFeeds,
+            onDeleteFeed = viewModel::deletePodcastFeed,
+            onDismiss = { viewModel.setShowManagePodcastsDialog(false) }
         )
     }
 

@@ -36,7 +36,8 @@ data class SavedPlayerPrefs(
     val lastPositionMs: Long = 0L,
     val singleTapToPlay: Boolean = true,
     val skinId: String = "classic-slate",
-    val wifiOnlyStreams: Boolean = false
+    val wifiOnlyStreams: Boolean = false,
+    val podcastAutoRefresh: Boolean = false
 )
 
 class PlayerPrefs(private val context: Context) {
@@ -62,6 +63,7 @@ class PlayerPrefs(private val context: Context) {
         val SINGLE_TAP_PLAY = booleanPreferencesKey("single_tap_play")
         val SKIN_ID = stringPreferencesKey("skin_id")
         val WIFI_ONLY_STREAMS = booleanPreferencesKey("wifi_only_streams")
+        val PODCAST_AUTO_REFRESH = booleanPreferencesKey("podcast_auto_refresh")
     }
 
     val prefsFlow: Flow<SavedPlayerPrefs> = context.thorDataStore.data.map { p ->
@@ -94,7 +96,8 @@ class PlayerPrefs(private val context: Context) {
             lastPositionMs = p[Keys.LAST_POSITION_MS] ?: 0L,
             singleTapToPlay = p[Keys.SINGLE_TAP_PLAY] ?: true,
             skinId = p[Keys.SKIN_ID] ?: "classic-slate",
-            wifiOnlyStreams = p[Keys.WIFI_ONLY_STREAMS] ?: false
+            wifiOnlyStreams = p[Keys.WIFI_ONLY_STREAMS] ?: false,
+            podcastAutoRefresh = p[Keys.PODCAST_AUTO_REFRESH] ?: false
         )
     }
 
@@ -141,6 +144,10 @@ class PlayerPrefs(private val context: Context) {
             p[Keys.EQ_PRESET_NAME] = eq.activePresetName
             p[Keys.BALANCE] = eq.balance
         }
+    }
+
+    suspend fun savePodcastAutoRefresh(enabled: Boolean) {
+        context.thorDataStore.edit { p -> p[Keys.PODCAST_AUTO_REFRESH] = enabled }
     }
 
     suspend fun saveWifiOnlyStreams(enabled: Boolean) {

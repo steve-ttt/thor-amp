@@ -35,7 +35,9 @@ data class QueueTrackEntity(
     val artworkUrl: String = "",
     val sourceType: String = "LOCAL",
     val parentId: String = "",
-    val publishedAt: Long = 0L
+    val publishedAt: Long = 0L,
+    val downloadedPath: String = "",
+    val played: Boolean = false
 ) {
     fun toTrack(): Track = Track(
         id = id,
@@ -54,7 +56,9 @@ data class QueueTrackEntity(
         artworkUrl = artworkUrl,
         sourceType = SourceType.entries.firstOrNull { it.name == sourceType } ?: SourceType.LOCAL,
         parentId = parentId,
-        publishedAt = publishedAt
+        publishedAt = publishedAt,
+        downloadedPath = downloadedPath,
+        played = played
     )
 
     companion object {
@@ -76,7 +80,9 @@ data class QueueTrackEntity(
             artworkUrl = track.artworkUrl,
             sourceType = track.sourceType.name,
             parentId = track.parentId,
-            publishedAt = track.publishedAt
+            publishedAt = track.publishedAt,
+            downloadedPath = track.downloadedPath,
+            played = track.played
         )
     }
 }
@@ -146,6 +152,9 @@ interface ThorDao {
     @Query("SELECT * FROM podcast_feeds ORDER BY title ASC")
     suspend fun getPodcastFeeds(): List<PodcastFeedEntity>
 
+    @Query("SELECT * FROM podcast_feeds ORDER BY title ASC")
+    fun observePodcastFeeds(): Flow<List<PodcastFeedEntity>>
+
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun upsertPodcastFeed(entity: PodcastFeedEntity)
 
@@ -155,7 +164,7 @@ interface ThorDao {
 
 @Database(
     entities = [QueueTrackEntity::class, CustomEqPresetEntity::class, PodcastFeedEntity::class],
-    version = 3,
+    version = 4,
     exportSchema = false
 )
 abstract class ThorDatabase : RoomDatabase() {
@@ -166,6 +175,13 @@ abstract class ThorDatabase : RoomDatabase() {
             override fun migrate(db: SupportSQLiteDatabase) {
                 db.execSQL("ALTER TABLE queue_tracks ADD COLUMN isStream INTEGER NOT NULL DEFAULT 0")
                 db.execSQL("ALTER TABLE queue_tracks ADD COLUMN artworkUrl TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
+        private val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE queue_tracks ADD COLUMN downloadedPath TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE queue_tracks ADD COLUMN played INTEGER NOT NULL DEFAULT 0")
             }
         }
 
@@ -199,7 +215,7 @@ abstract class ThorDatabase : RoomDatabase() {
                     context.applicationContext,
                     ThorDatabase::class.java,
                     "thor_amp.db"
-                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build().also { INSTANCE = it }
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build().also { INSTANCE = it }
             }
         }
     }

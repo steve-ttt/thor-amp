@@ -30,7 +30,7 @@
   - Supported formats: `MP3`, `FLAC`, `WAV`, `OGG`, `OGA`, `OPUS`, `M4A`, `AAC`, `ALAC`, `MP4`, `MKA`, `WEBM`.
   - Automatic filename metadata fallback (e.g., `01 - Artist - Title.flac`) for untagged tracks.
 - **Internet Radio (v1.2)**: Add an HTTPS stream URL (PLS, M3U, M3U8/HLS or direct audio) from **ADD → ADD STREAM URL**. Live streams show `LIVE`, disable seeking, display ICY/Shoutcast now-playing in the marquee, and expose BUFFERING / ERROR / RETRY states. Optional **Wi-Fi only** streaming lives in About and the Add Stream dialog. No background network activity.
-- **Podcast RSS (v1.2)**: Add an HTTPS RSS feed from **ADD → ADD PODCAST RSS**. Episodes appear in the mixed playlist with `PODCAST` badges, artwork, durations and per-source filters (`ALL / LOCAL / RADIO / PODCASTS`); refresh on demand from **MISC → REFRESH PODCASTS**. HTTP enclosures are skipped.
+- **Podcast RSS & Downloads (v1.2)**: Add an HTTPS RSS feed from **ADD → ADD PODCAST RSS**. Episodes appear in the mixed playlist with `PODCAST` badges, artwork, durations and per-source filters (`ALL / LOCAL / RADIO / PODCASTS`). Tap **DL** to download an episode into app storage for offline playback (tap the green ✓ to remove it); completed episodes show a played ✓. Refresh on demand from **MISC → REFRESH PODCASTS**, or manage/delete feeds and enable opt-in 24-hour auto-refresh from **MISC → MANAGE PODCASTS**. HTTP enclosures are skipped.
 - **Background Playback**: Powered by AndroidX Media3 `MediaSessionService` (`ThorPlaybackService`) with media notification and lockscreen controls.
 
 ---

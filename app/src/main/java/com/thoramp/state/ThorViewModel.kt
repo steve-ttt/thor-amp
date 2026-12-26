@@ -54,6 +54,7 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.guava.await
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import java.io.File
 import kotlinx.coroutines.withContext
 
 data class ThorUiState(
@@ -91,7 +92,11 @@ data class ThorUiState(
     val showAddPodcastDialog: Boolean = false,
     val isImportingPodcast: Boolean = false,
     val podcastError: String? = null,
-    val playlistFilter: PlaylistFilter = PlaylistFilter.ALL
+    val playlistFilter: PlaylistFilter = PlaylistFilter.ALL,
+    val downloadingIds: Set<String> = emptySet(),
+    val downloadProgress: Map<String, Float> = emptyMap(),
+    val showManagePodcastsDialog: Boolean = false,
+    val podcastAutoRefresh: Boolean = false
 ) {
     val currentTrack: Track?
         get() = tracks.getOrNull(currentTrackIndex)
@@ -146,6 +151,11 @@ class ThorViewModel(application: Application) : AndroidViewModel(application) {
     private val streamResolver = StreamResolver()
     private val feedFetcher = HttpTextFetcher()
     private val podcastParser = com.thoramp.data.podcast.PodcastFeedParser
+    private val downloader = com.thoramp.data.podcast.PodcastDownloader(appContext)
+    private val completedPlayed = mutableSetOf<String>()
+
+    val podcastFeeds: StateFlow<List<PodcastFeedEntity>> = dao.observePodcastFeeds()
+        .stateIn(viewModelScope, SharingStarted.Eagerly, emptyList())
     private val _activeSkin = MutableStateFlow(BuiltInSkins.ClassicSlate)
     val activeSkin: StateFlow<ThorSkin> = _activeSkin.asStateFlow()
     private val _skins = MutableStateFlow(BuiltInSkins.all)
@@ -213,6 +223,9 @@ class ThorViewModel(application: Application) : AndroidViewModel(application) {
         val loadedTracks = withContext(Dispatchers.IO) { dao.getQueueOnce().map { it.toTrack() } }
         val repaired = loadedTracks.map { track ->
             when {
+                track.downloadedPath.isNotBlank() && !File(track.downloadedPath).isFile ->
+                    track.copy(downloadedPath = "")
+                
                 // Podcast episodes can be HTTPS but are seekable, not live radio.
                 track.parentId.isNotBlank() &&
                     (track.sourceType != SourceType.PODCAST || track.isStream) -> track.copy(
@@ -269,9 +282,11 @@ class ThorViewModel(application: Application) : AndroidViewModel(application) {
                 keepScreenOn = saved.keepScreenOn,
                 singleTapToPlay = saved.singleTapToPlay,
                 visualizerMode = saved.visualizerMode,
-                wifiOnlyStreams = saved.wifiOnlyStreams
+                wifiOnlyStreams = saved.wifiOnlyStreams,
+                podcastAutoRefresh = saved.podcastAutoRefresh
             )
         }
+        com.thoramp.data.podcast.PodcastRefreshScheduler.setEnabled(appContext, saved.podcastAutoRefresh)
     }
 
     private suspend fun connectMediaController() {
@@ -358,8 +373,130 @@ class ThorViewModel(application: Application) : AndroidViewModel(application) {
                 }
             )
         }
+        val current = _uiState.value.tracks.getOrNull(idx)
+        if (current != null && current.sourceType == SourceType.PODCAST && !current.played) {
+            val finished = c.playbackState == Player.STATE_ENDED ||
+                (dur > 0L && pos >= dur - 30_000L && pos >= 60_000L)
+            if (finished && completedPlayed.add(current.id)) {
+                markPlayed(current.id)
+            }
+        }
         updateIcyPolling()
     }
+
+    private fun markPlayed(trackId: String) {
+        val updated = _uiState.value.tracks.map {
+            if (it.id == trackId) it.copy(played = true) else it
+        }
+        _uiState.update { it.copy(tracks = updated) }
+        persistQueueAsync(updated)
+    }
+
+    private fun updateTrack(trackId: String, transform: (Track) -> Track) {
+        val updated = _uiState.value.tracks.map {
+            if (it.id == trackId) transform(it) else it
+        }
+        _uiState.update { it.copy(tracks = updated) }
+        persistQueueAsync(updated)
+    }
+
+    fun downloadEpisode(track: Track) {
+        if (track.sourceType != SourceType.PODCAST) return
+        if (track.downloadedPath.isNotBlank()) {
+            removeDownload(track)
+            return
+        }
+        if (track.id in _uiState.value.downloadingIds) return
+        viewModelScope.launch {
+            _uiState.update {
+                it.copy(
+                    downloadingIds = it.downloadingIds + track.id,
+                    downloadProgress = it.downloadProgress + (track.id to 0f)
+                )
+            }
+            val result = downloader.download(track.uri) { progress ->
+                _uiState.update {
+                    it.copy(downloadProgress = it.downloadProgress + (track.id to progress))
+                }
+            }
+            result
+                .onSuccess { file ->
+                    updateTrack(track.id) { it.copy(downloadedPath = file.absolutePath) }
+                    flashStatus("Downloaded: ${track.title}")
+                }
+                .onFailure {
+                    flashStatus("Download failed: ${it.message ?: "unknown error"}")
+                }
+            _uiState.update {
+                it.copy(
+                    downloadingIds = it.downloadingIds - track.id,
+                    downloadProgress = it.downloadProgress - track.id
+                )
+            }
+        }
+    }
+
+    fun removeDownload(track: Track) {
+        downloader.delete(track.downloadedPath)
+        updateTrack(track.id) { it.copy(downloadedPath = "") }
+        flashStatus("Removed download: ${track.title}")
+    }
+
+    fun setShowManagePodcastsDialog(show: Boolean) {
+        _uiState.update { it.copy(showManagePodcastsDialog = show) }
+    }
+
+    fun setPodcastAutoRefresh(enabled: Boolean) {
+        _uiState.update { it.copy(podcastAutoRefresh = enabled) }
+        viewModelScope.launch { prefs.savePodcastAutoRefresh(enabled) }
+        com.thoramp.data.podcast.PodcastRefreshScheduler.setEnabled(appContext, enabled)
+        flashStatus(if (enabled) "Podcast auto-refresh: every 24h" else "Podcast auto-refresh: OFF")
+    }
+
+    fun deletePodcastFeed(feedUrl: String) {
+        viewModelScope.launch {
+            val state = _uiState.value
+            val currentId = state.currentTrack?.id
+            val removed = state.tracks.filter { it.parentId == feedUrl }
+            removed.forEach { if (it.downloadedPath.isNotBlank()) downloader.delete(it.downloadedPath) }
+            val remaining = state.tracks.filterNot { it.parentId == feedUrl }
+            val newIndex = remaining.indexOfFirst { it.id == currentId }
+            val currentRemoved = currentId != null && newIndex < 0
+            _uiState.update {
+                it.copy(
+                    tracks = remaining,
+                    currentTrackIndex = if (currentRemoved) -1 else newIndex,
+                    selectedIds = it.selectedIds - removed.map { track -> track.id }.toSet()
+                )
+            }
+            if (currentRemoved) {
+                controller?.stop()
+                controller?.clearMediaItems()
+            }
+            persistQueueAsync(remaining)
+            withContext(Dispatchers.IO) { dao.deletePodcastFeed(feedUrl) }
+            flashStatus("Deleted podcast feed and ${removed.size} episodes")
+        }
+    }
+
+    private fun ParsedEpisode.toPodcastTrack(
+        feedUrl: String,
+        feedTitle: String,
+        feedArtwork: String
+    ): Track = Track(
+        uri = audioUrl,
+        title = title,
+        artist = feedTitle,
+        album = feedTitle,
+        durationMs = durationMs,
+        mimeType = mimeType,
+        folderName = "Podcast",
+        isStream = false,
+        artworkUrl = artworkUrl.ifBlank { feedArtwork },
+        sourceType = SourceType.PODCAST,
+        parentId = feedUrl,
+        publishedAt = publishedAt
+    )
 
     private fun updateIcyPolling() {
         val state = _uiState.value
@@ -468,11 +605,8 @@ class ThorViewModel(application: Application) : AndroidViewModel(application) {
         val state = _uiState.value
         if (index !in state.tracks.indices) return
         val c = controller ?: return
-        if (c.mediaItemCount != state.tracks.size) {
-            c.setMediaItems(state.tracks.map { it.toMediaItem() }, index, 0L)
-        } else {
-            c.seekTo(index, 0L)
-        }
+        // Always rebuild so a newly downloaded episode switches to its local file.
+        c.setMediaItems(state.tracks.map { it.toMediaItem() }, index, 0L)
         c.prepare()
         c.play()
         _uiState.update {
@@ -1076,24 +1210,6 @@ class ThorViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    private fun ParsedEpisode.toPodcastTrack(
-        feedUrl: String,
-        feedTitle: String,
-        feedArtwork: String
-    ): Track = Track(
-        uri = audioUrl,
-        title = title,
-        artist = feedTitle,
-        album = feedTitle,
-        durationMs = durationMs,
-        mimeType = mimeType,
-        folderName = "Podcast",
-        isStream = false,
-        artworkUrl = artworkUrl.ifBlank { feedArtwork },
-        sourceType = SourceType.PODCAST,
-        parentId = feedUrl,
-        publishedAt = publishedAt
-    )
 
     fun setWifiOnlyStreams(enabled: Boolean) {
         _uiState.update { it.copy(wifiOnlyStreams = enabled) }
@@ -1221,9 +1337,14 @@ class ThorViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    private fun Track.toMediaItem(): MediaItem = MediaItem.Builder()
+    private fun Track.toMediaItem(): MediaItem {
+        val playUri = downloadedPath
+            .takeIf { it.isNotBlank() && File(it).isFile }
+            ?.let { File(it).toUri() }
+            ?: uri.toUri()
+        return MediaItem.Builder()
         .setMediaId(id)
-        .setUri(uri.toUri())
+        .setUri(playUri)
         .apply { if (mimeType.isNotBlank()) setMimeType(mimeType) }
         .setMediaMetadata(
             MediaMetadata.Builder()
@@ -1234,6 +1355,7 @@ class ThorViewModel(application: Application) : AndroidViewModel(application) {
                 .build()
         )
         .build()
+    }
 
     private fun toExoRepeat(mode: RepeatMode): Int = when (mode) {
         RepeatMode.OFF -> Player.REPEAT_MODE_OFF

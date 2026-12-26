@@ -108,6 +108,10 @@ fun ClassicPlaylistDeck(
     onRefreshPodcasts: () -> Unit,
     playlistFilter: PlaylistFilter,
     onFilterChange: (PlaylistFilter) -> Unit,
+    downloadingIds: Set<String>,
+    downloadProgress: Map<String, Float>,
+    onDownloadEpisode: (Track) -> Unit,
+    onManagePodcasts: () -> Unit,
     atlases: WszAtlases,
     modifier: Modifier = Modifier
 ) {
@@ -239,7 +243,7 @@ fun ClassicPlaylistDeck(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "${originalIndex + 1}. ${track.displayLabel}",
+                                    text = "${originalIndex + 1}. ${if (track.played) "✓ " else ""}${track.displayLabel}",
                                     color = if (isCurrent) skin.PlaylistCurrentWhite else skin.PlaylistTrackGreen,
                                     fontSize = 9.5.sp,
                                     fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
@@ -248,6 +252,30 @@ fun ClassicPlaylistDeck(
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f)
                                 )
+                                if (track.sourceType == SourceType.PODCAST) {
+                                    val downloading = track.id in downloadingIds
+                                    val progress = downloadProgress[track.id] ?: 0f
+                                    val label = when {
+                                        track.downloadedPath.isNotBlank() -> "✓"
+                                        downloading -> "${(progress * 100).toInt()}%"
+                                        else -> "DL"
+                                    }
+                                    Text(
+                                        text = label,
+                                        color = when {
+                                            track.downloadedPath.isNotBlank() -> skin.PlaylistTrackGreen
+                                            downloading -> skin.LedAmber
+                                            else -> skin.LabelMuted
+                                        },
+                                        fontSize = 7.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        fontFamily = FontFamily.Monospace,
+                                        modifier = Modifier
+                                            .clickable { onDownloadEpisode(track) }
+                                            .padding(horizontal = 2.dp)
+                                    )
+                                    Spacer(Modifier.width(4.dp))
+                                }
                                 Text(
                                     text = "[${track.sourceType.name}]",
                                     color = when (track.sourceType) {
@@ -359,6 +387,7 @@ fun ClassicPlaylistDeck(
             ) {
                 ClassicMenuItem("FILE INFO (TAGS)") { showMiscMenu = false; onShowTrackInfo() }
                 ClassicMenuItem("REFRESH PODCASTS") { showMiscMenu = false; onRefreshPodcasts() }
+                ClassicMenuItem("MANAGE PODCASTS") { showMiscMenu = false; onManagePodcasts() }
                 ClassicMenuItem("MOVE SELECTED UP") { showMiscMenu = false; onMoveSelectedUp() }
                 ClassicMenuItem("MOVE SELECTED DOWN") { showMiscMenu = false; onMoveSelectedDown() }
                 ClassicMenuItem("SORT BY TITLE") { showMiscMenu = false; onSort(PlaylistSortMode.TITLE) }

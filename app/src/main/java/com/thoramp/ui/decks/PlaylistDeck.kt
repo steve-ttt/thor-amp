@@ -3,6 +3,7 @@ package com.thoramp.ui.decks
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -107,6 +108,10 @@ fun PlaylistDeck(
     onRefreshPodcasts: () -> Unit,
     playlistFilter: PlaylistFilter,
     onFilterChange: (PlaylistFilter) -> Unit,
+    downloadingIds: Set<String>,
+    downloadProgress: Map<String, Float>,
+    onDownloadEpisode: (Track) -> Unit,
+    onManagePodcasts: () -> Unit,
     modifier: Modifier = Modifier,
     atlases: WszAtlases? = null
 ) {
@@ -150,6 +155,10 @@ fun PlaylistDeck(
             onRefreshPodcasts = onRefreshPodcasts,
             playlistFilter = playlistFilter,
             onFilterChange = onFilterChange,
+            downloadingIds = downloadingIds,
+            downloadProgress = downloadProgress,
+            onDownloadEpisode = onDownloadEpisode,
+            onManagePodcasts = onManagePodcasts,
             atlases = atlases,
             modifier = modifier
         )
@@ -381,7 +390,7 @@ fun PlaylistDeck(
                                         Spacer(Modifier.width(5.dp))
                                     }
                                     Text(
-                                        text = "${originalIndex + 1}. ${track.displayLabel}",
+                                        text = "${originalIndex + 1}. ${if (track.played) "✓ " else ""}${track.displayLabel}",
                                         color = if (isCurrent) skin.PlaylistCurrentWhite else skin.PlaylistTrackGreen,
                                         fontSize = 12.sp,
                                         fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
@@ -391,6 +400,30 @@ fun PlaylistDeck(
                                         modifier = Modifier.weight(1f)
                                     )
                                     Spacer(Modifier.width(6.dp))
+                                    if (track.sourceType == SourceType.PODCAST) {
+                                        val downloading = track.id in downloadingIds
+                                        val progress = downloadProgress[track.id] ?: 0f
+                                        val label = when {
+                                            track.downloadedPath.isNotBlank() -> "✓"
+                                            downloading -> "${(progress * 100).toInt()}%"
+                                            else -> "DL"
+                                        }
+                                        Text(
+                                            text = label,
+                                            color = when {
+                                                track.downloadedPath.isNotBlank() -> skin.PlaylistTrackGreen
+                                                downloading -> skin.LedAmber
+                                                else -> skin.LabelMuted
+                                            },
+                                            fontSize = 7.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            fontFamily = FontFamily.Monospace,
+                                            modifier = Modifier
+                                                .clickable { onDownloadEpisode(track) }
+                                                .padding(horizontal = 2.dp)
+                                        )
+                                        Spacer(Modifier.width(4.dp))
+                                    }
                                     SourceBadge(track)
                                     Spacer(Modifier.width(6.dp))
                                     Text(
@@ -460,6 +493,7 @@ fun PlaylistDeck(
                     ClassicDropdown(expanded = showMiscMenu, onDismiss = { showMiscMenu = false }) {
                         ClassicMenuItem("JUMP TO FILE / FILTER") { showMiscMenu = false; showJumpFilter = !showJumpFilter }
                         ClassicMenuItem("REFRESH PODCASTS") { showMiscMenu = false; onRefreshPodcasts() }
+                        ClassicMenuItem("MANAGE PODCASTS") { showMiscMenu = false; onManagePodcasts() }
                         ClassicMenuItem("FILE INFO (TAGS)") { showMiscMenu = false; onShowTrackInfo() }
                         ClassicMenuItem("MOVE SELECTED UP") { showMiscMenu = false; onMoveSelectedUp() }
                         ClassicMenuItem("MOVE SELECTED DOWN") { showMiscMenu = false; onMoveSelectedDown() }
