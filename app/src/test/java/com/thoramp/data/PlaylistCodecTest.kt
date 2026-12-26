@@ -1,6 +1,7 @@
 package com.thoramp.data
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class PlaylistCodecTest {
@@ -33,6 +34,27 @@ class PlaylistCodecTest {
         assertEquals(tracks[1].uri, parsed[1].uriOrPath)
         assertEquals("Propellerheads - Spybreak! (Short One)", parsed[1].displayTitle)
         assertEquals(240L, parsed[1].durationSeconds)
+    }
+
+    @Test
+    fun m3u8RoundTripPreservesInternetRadioStations() {
+        val station = Track(
+            uri = "https://radio.cliamp.stream/synthwave/stream",
+            title = "Synthwave",
+            durationMs = 0L,
+            isStream = true
+        )
+        assertEquals("LIVE", station.formattedDuration)
+
+        val serialized = PlaylistCodec.writeM3u8(listOf(station))
+        assertTrue(serialized.contains("#EXTINF:0,Synthwave"))
+        assertTrue(serialized.contains("https://radio.cliamp.stream/synthwave/stream"))
+
+        val parsed = PlaylistCodec.parseAuto(serialized, "radio.m3u8")
+        assertEquals(1, parsed.size)
+        assertEquals("https://radio.cliamp.stream/synthwave/stream", parsed[0].uriOrPath)
+        assertEquals("Synthwave", parsed[0].displayTitle)
+        assertEquals(0L, parsed[0].durationSeconds)
     }
 
     @Test

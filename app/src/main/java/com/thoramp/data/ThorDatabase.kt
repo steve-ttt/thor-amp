@@ -11,6 +11,8 @@ import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Transaction
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import com.thoramp.audio.EqPreset
 import kotlinx.coroutines.flow.Flow
 
@@ -28,7 +30,14 @@ data class QueueTrackEntity(
     val sampleRateHz: Int,
     val channelCount: Int,
     val mimeType: String,
-    val folderName: String
+    val folderName: String,
+    val isStream: Boolean = false,
+    val artworkUrl: String = "",
+    val sourceType: String = "LOCAL",
+    val parentId: String = "",
+    val publishedAt: Long = 0L,
+    val downloadedPath: String = "",
+    val played: Boolean = false
 ) {
     fun toTrack(): Track = Track(
         id = id,
@@ -42,7 +51,14 @@ data class QueueTrackEntity(
         sampleRateHz = sampleRateHz,
         channelCount = channelCount,
         mimeType = mimeType,
-        folderName = folderName
+        folderName = folderName,
+        isStream = isStream,
+        artworkUrl = artworkUrl,
+        sourceType = SourceType.entries.firstOrNull { it.name == sourceType } ?: SourceType.LOCAL,
+        parentId = parentId,
+        publishedAt = publishedAt,
+        downloadedPath = downloadedPath,
+        played = played
     )
 
     companion object {
@@ -59,10 +75,30 @@ data class QueueTrackEntity(
             sampleRateHz = track.sampleRateHz,
             channelCount = track.channelCount,
             mimeType = track.mimeType,
-            folderName = track.folderName
+            folderName = track.folderName,
+            isStream = track.isStream,
+            artworkUrl = track.artworkUrl,
+            sourceType = track.sourceType.name,
+            parentId = track.parentId,
+            publishedAt = track.publishedAt,
+            downloadedPath = track.downloadedPath,
+            played = track.played
         )
     }
 }
+
+@Entity(tableName = "podcast_feeds")
+data class PodcastFeedEntity(
+    @PrimaryKey val feedUrl: String,
+    val title: String,
+    val author: String,
+    val artworkUrl: String,
+    val description: String,
+    val etag: String,
+    val lastModified: String,
+    val lastFetched: Long,
+    val autoRefresh: Boolean = false
+)
 
 @Entity(tableName = "custom_eq_presets")
 data class CustomEqPresetEntity(
@@ -112,17 +148,64 @@ interface ThorDao {
 
     @Query("DELETE FROM custom_eq_presets WHERE name = :name")
     suspend fun deleteCustomPreset(name: String)
+
+    @Query("SELECT * FROM podcast_feeds ORDER BY title ASC")
+    suspend fun getPodcastFeeds(): List<PodcastFeedEntity>
+
+    @Query("SELECT * FROM podcast_feeds ORDER BY title ASC")
+    fun observePodcastFeeds(): Flow<List<PodcastFeedEntity>>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertPodcastFeed(entity: PodcastFeedEntity)
+
+    @Query("DELETE FROM podcast_feeds WHERE feedUrl = :feedUrl")
+    suspend fun deletePodcastFeed(feedUrl: String)
 }
 
 @Database(
-    entities = [QueueTrackEntity::class, CustomEqPresetEntity::class],
-    version = 1,
+    entities = [QueueTrackEntity::class, CustomEqPresetEntity::class, PodcastFeedEntity::class],
+    version = 4,
     exportSchema = false
 )
 abstract class ThorDatabase : RoomDatabase() {
     abstract fun thorDao(): ThorDao
 
     companion object {
+        private val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE queue_tracks ADD COLUMN isStream INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE queue_tracks ADD COLUMN artworkUrl TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
+        private val MIGRATION_3_4 = object : Migration(3, 4) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE queue_tracks ADD COLUMN downloadedPath TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE queue_tracks ADD COLUMN played INTEGER NOT NULL DEFAULT 0")
+            }
+        }
+
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE queue_tracks ADD COLUMN sourceType TEXT NOT NULL DEFAULT 'LOCAL'")
+                db.execSQL("ALTER TABLE queue_tracks ADD COLUMN parentId TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE queue_tracks ADD COLUMN publishedAt INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("UPDATE queue_tracks SET sourceType = 'RADIO' WHERE isStream = 1")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS podcast_feeds (" +
+                        "feedUrl TEXT NOT NULL PRIMARY KEY, " +
+                        "title TEXT NOT NULL, " +
+                        "author TEXT NOT NULL, " +
+                        "artworkUrl TEXT NOT NULL, " +
+                        "description TEXT NOT NULL, " +
+                        "etag TEXT NOT NULL, " +
+                        "lastModified TEXT NOT NULL, " +
+                        "lastFetched INTEGER NOT NULL, " +
+                        "autoRefresh INTEGER NOT NULL)"
+                )
+            }
+        }
+
         @Volatile
         private var INSTANCE: ThorDatabase? = null
 
@@ -132,7 +215,7 @@ abstract class ThorDatabase : RoomDatabase() {
                     context.applicationContext,
                     ThorDatabase::class.java,
                     "thor_amp.db"
-                ).build().also { INSTANCE = it }
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3, MIGRATION_3_4).build().also { INSTANCE = it }
             }
         }
     }

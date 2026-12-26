@@ -3,6 +3,7 @@ package com.thoramp.ui.decks
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,6 +15,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -35,6 +37,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
@@ -43,12 +46,16 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.thoramp.ui.skin.ClassicPlaylistDeck
 import com.thoramp.ui.skin.LocalThorSkin
+import com.thoramp.data.PlaylistFilter
+import com.thoramp.data.SourceType
 import com.thoramp.data.Track
 import com.thoramp.data.skin.WszAtlases
 import com.thoramp.ui.components.TransportGlyph
+import com.thoramp.ui.components.WinampLedToggleButton
 import com.thoramp.ui.components.WinampTextButton
 import com.thoramp.ui.components.WinampTitleBar
 import com.thoramp.ui.components.WinampTransportButton
+import coil.compose.AsyncImage
 import com.thoramp.ui.theme.winampChassis
 import com.thoramp.ui.theme.winampRecessedLcd
 
@@ -96,6 +103,15 @@ fun PlaylistDeck(
     onNext: () -> Unit,
     onEject: () -> Unit,
     onClosePlaylist: () -> Unit,
+    onAddStream: () -> Unit,
+    onAddPodcast: () -> Unit,
+    onRefreshPodcasts: () -> Unit,
+    playlistFilter: PlaylistFilter,
+    onFilterChange: (PlaylistFilter) -> Unit,
+    downloadingIds: Set<String>,
+    downloadProgress: Map<String, Float>,
+    onDownloadEpisode: (Track) -> Unit,
+    onManagePodcasts: () -> Unit,
     modifier: Modifier = Modifier,
     atlases: WszAtlases? = null
 ) {
@@ -134,6 +150,15 @@ fun PlaylistDeck(
             onNext = onNext,
             onEject = onEject,
             onClosePlaylist = onClosePlaylist,
+            onAddStream = onAddStream,
+            onAddPodcast = onAddPodcast,
+            onRefreshPodcasts = onRefreshPodcasts,
+            playlistFilter = playlistFilter,
+            onFilterChange = onFilterChange,
+            downloadingIds = downloadingIds,
+            downloadProgress = downloadProgress,
+            onDownloadEpisode = onDownloadEpisode,
+            onManagePodcasts = onManagePodcasts,
             atlases = atlases,
             modifier = modifier
         )
@@ -152,17 +177,20 @@ fun PlaylistDeck(
     val listState = rememberLazyListState()
 
     // Keep track of original indices even when Jump-to-File filter is active
-    val displayedEntries = remember(tracks, filterQuery) {
-        if (filterQuery.isBlank()) {
-            tracks.mapIndexed { idx, t -> idx to t }
-        } else {
-            val q = filterQuery.trim().lowercase()
-            tracks.mapIndexedNotNull { idx, t ->
-                if (t.displayLabel.lowercase().contains(q) ||
-                    t.fileName.lowercase().contains(q) ||
-                    t.album.lowercase().contains(q)
-                ) idx to t else null
+    val displayedEntries = remember(tracks, filterQuery, playlistFilter) {
+        val query = filterQuery.trim().lowercase()
+        tracks.mapIndexedNotNull { idx, track ->
+            val matchesFilter = when (playlistFilter) {
+                PlaylistFilter.ALL -> true
+                PlaylistFilter.LOCAL -> track.sourceType == SourceType.LOCAL
+                PlaylistFilter.RADIO -> track.sourceType == SourceType.RADIO
+                PlaylistFilter.PODCASTS -> track.sourceType == SourceType.PODCAST
             }
+            val matchesQuery = query.isBlank() ||
+                track.displayLabel.lowercase().contains(query) ||
+                track.fileName.lowercase().contains(query) ||
+                track.album.lowercase().contains(query)
+            if (matchesFilter && matchesQuery) idx to track else null
         }
     }
 
@@ -177,6 +205,7 @@ fun PlaylistDeck(
     }
 
     val totalDurationMs = remember(tracks) { tracks.sumOf { it.durationMs.coerceAtLeast(0L) } }
+    val currentIsLive = tracks.getOrNull(currentTrackIndex)?.isStream == true
     val selectedDurationMs = remember(tracks, selectedIds, currentTrackIndex) {
         if (selectedIds.isNotEmpty()) {
             tracks.filter { it.id in selectedIds }.sumOf { it.durationMs.coerceAtLeast(0L) }
@@ -244,6 +273,22 @@ fun PlaylistDeck(
                         },
                         height = 24.dp,
                         fontSize = 9.sp
+                    )
+                }
+            }
+
+            // Source filter
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(4.dp)
+            ) {
+                PlaylistFilter.entries.forEach { filter ->
+                    WinampLedToggleButton(
+                        text = filter.name,
+                        active = playlistFilter == filter,
+                        onClick = { onFilterChange(filter) },
+                        height = 22.dp,
+                        fontSize = 7.5.sp
                     )
                 }
             }
@@ -333,8 +378,19 @@ fun PlaylistDeck(
                                         .padding(horizontal = 5.dp, vertical = 4.5.dp),
                                     verticalAlignment = Alignment.CenterVertically
                                 ) {
+                                    if (track.sourceType == SourceType.PODCAST &&
+                                        track.artworkUrl.isNotBlank()
+                                    ) {
+                                        AsyncImage(
+                                            model = track.artworkUrl,
+                                            contentDescription = null,
+                                            contentScale = ContentScale.Crop,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Spacer(Modifier.width(5.dp))
+                                    }
                                     Text(
-                                        text = "${originalIndex + 1}. ${track.displayLabel}",
+                                        text = "${originalIndex + 1}. ${if (track.played) "✓ " else ""}${track.displayLabel}",
                                         color = if (isCurrent) skin.PlaylistCurrentWhite else skin.PlaylistTrackGreen,
                                         fontSize = 12.sp,
                                         fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
@@ -343,7 +399,33 @@ fun PlaylistDeck(
                                         overflow = TextOverflow.Ellipsis,
                                         modifier = Modifier.weight(1f)
                                     )
-                                    Spacer(Modifier.width(8.dp))
+                                    Spacer(Modifier.width(6.dp))
+                                    if (track.sourceType == SourceType.PODCAST) {
+                                        val downloading = track.id in downloadingIds
+                                        val progress = downloadProgress[track.id] ?: 0f
+                                        val label = when {
+                                            track.downloadedPath.isNotBlank() -> "✓"
+                                            downloading -> "${(progress * 100).toInt()}%"
+                                            else -> "DL"
+                                        }
+                                        Text(
+                                            text = label,
+                                            color = when {
+                                                track.downloadedPath.isNotBlank() -> skin.PlaylistTrackGreen
+                                                downloading -> skin.LedAmber
+                                                else -> skin.LabelMuted
+                                            },
+                                            fontSize = 7.sp,
+                                            fontWeight = FontWeight.Bold,
+                                            fontFamily = FontFamily.Monospace,
+                                            modifier = Modifier
+                                                .clickable { onDownloadEpisode(track) }
+                                                .padding(horizontal = 2.dp)
+                                        )
+                                        Spacer(Modifier.width(4.dp))
+                                    }
+                                    SourceBadge(track)
+                                    Spacer(Modifier.width(6.dp))
                                     Text(
                                         text = track.formattedDuration,
                                         color = if (isCurrent) skin.PlaylistCurrentWhite else skin.PlaylistTrackGreen,
@@ -379,6 +461,8 @@ fun PlaylistDeck(
                         ClassicMenuItem("ADD FOLDER (DEVICE / SD / USB-OTG)") { showAddMenu = false; onAddFolder() }
                         ClassicMenuItem("ADD AUDIO FILES...") { showAddMenu = false; onAddFiles() }
                         ClassicMenuItem("SCAN ALL DEVICE MUSIC") { showAddMenu = false; onScanDeviceMusic() }
+                        ClassicMenuItem("ADD STREAM URL…") { showAddMenu = false; onAddStream() }
+                        ClassicMenuItem("ADD PODCAST RSS…") { showAddMenu = false; onAddPodcast() }
                     }
                 }
 
@@ -408,6 +492,8 @@ fun PlaylistDeck(
                     WinampTextButton("MISC", onClick = { showMiscMenu = true }, height = 34.dp, fontSize = 9.5.sp)
                     ClassicDropdown(expanded = showMiscMenu, onDismiss = { showMiscMenu = false }) {
                         ClassicMenuItem("JUMP TO FILE / FILTER") { showMiscMenu = false; showJumpFilter = !showJumpFilter }
+                        ClassicMenuItem("REFRESH PODCASTS") { showMiscMenu = false; onRefreshPodcasts() }
+                        ClassicMenuItem("MANAGE PODCASTS") { showMiscMenu = false; onManagePodcasts() }
                         ClassicMenuItem("FILE INFO (TAGS)") { showMiscMenu = false; onShowTrackInfo() }
                         ClassicMenuItem("MOVE SELECTED UP") { showMiscMenu = false; onMoveSelectedUp() }
                         ClassicMenuItem("MOVE SELECTED DOWN") { showMiscMenu = false; onMoveSelectedDown() }
@@ -432,7 +518,11 @@ fun PlaylistDeck(
                             .padding(horizontal = 4.dp, vertical = 1.5.dp)
                     ) {
                         Text(
-                            text = "${Track.formatDuration(selectedDurationMs)}/${Track.formatDuration(totalDurationMs)}",
+                            text = if (currentIsLive) {
+                                "LIVE"
+                            } else {
+                                "${Track.formatDuration(selectedDurationMs)}/${Track.formatDuration(totalDurationMs)}"
+                            },
                             color = skin.LedGreen,
                             fontSize = 9.5.sp,
                             fontWeight = FontWeight.Bold,
@@ -458,7 +548,7 @@ fun PlaylistDeck(
                                 .padding(horizontal = 3.dp, vertical = 1.dp)
                         ) {
                             Text(
-                                text = Track.formatLedTimer(positionMs),
+                                text = if (currentIsLive) "LIVE" else Track.formatLedTimer(positionMs),
                                 color = skin.LedGreen,
                                 fontSize = 8.5.sp,
                                 fontWeight = FontWeight.Bold,
@@ -551,5 +641,23 @@ internal fun ClassicMenuItem(label: String, onClick: () -> Unit) {
             )
         },
         onClick = onClick
+    )
+}
+
+
+@Composable
+private fun SourceBadge(track: Track) {
+    val skin = LocalThorSkin.current.palette
+    val (label, color) = when (track.sourceType) {
+        SourceType.LOCAL -> "LOCAL" to skin.LabelMuted
+        SourceType.RADIO -> "RADIO" to skin.LedGreen
+        SourceType.PODCAST -> "PODCAST" to skin.LedAmber
+    }
+    Text(
+        text = "[$label]",
+        color = color,
+        fontSize = 7.sp,
+        fontWeight = FontWeight.Bold,
+        fontFamily = FontFamily.Monospace
     )
 }

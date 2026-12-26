@@ -59,7 +59,12 @@ data class MainDeckState(
     val keepScreenOn: Boolean = false,
     val singleTapToPlay: Boolean = true,
     val visualizerMode: VisualizerMode = VisualizerMode.SPECTRUM,
-    val streamInfo: AudioStreamInfo = AudioStreamInfo()
+    val streamInfo: AudioStreamInfo = AudioStreamInfo(),
+    val isLive: Boolean = false,
+    val nowPlaying: String = "",
+    val isBuffering: Boolean = false,
+    val playbackError: String? = null,
+    val wifiOnlyStreams: Boolean = false
 )
 
 @Composable
@@ -86,6 +91,7 @@ fun MainDeck(
     onSeekFinish: (Float) -> Unit,
     onOpenTrackInfo: () -> Unit,
     onOpenAbout: () -> Unit,
+    onRetryStream: () -> Unit,
     modifier: Modifier = Modifier,
     atlases: WszAtlases? = null
 ) {
@@ -133,6 +139,7 @@ fun MainDeck(
             onSeekFinish = onSeekFinish,
             onOpenTrackInfo = onOpenTrackInfo,
             onOpenAbout = onOpenAbout,
+            onRetryStream = onRetryStream,
             modifier = modifier
         )
         return
@@ -140,8 +147,15 @@ fun MainDeck(
 
     val skin = LocalThorSkin.current.palette
     val marqueeText = if (state.currentTrack != null && state.currentTrackIndex >= 0) {
-        val dur = Track.formatDuration(state.durationMs.takeIf { it > 0L } ?: state.currentTrack.durationMs)
-        "${state.currentTrackIndex + 1}. ${state.currentTrack.displayLabel} ($dur)   ***   "
+        val dur = if (state.currentTrack.isStream) {
+            "LIVE"
+        } else {
+            Track.formatDuration(state.durationMs.takeIf { it > 0L } ?: state.currentTrack.durationMs)
+        }
+        val now = if (state.currentTrack.isStream) {
+            state.nowPlaying.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""
+        } else ""
+        "${state.currentTrackIndex + 1}. ${state.currentTrack.displayLabel}$now ($dur)   ***   "
     } else {
         "THOR-AMP 1.0  ***  100% OFFLINE LOCAL AUDIO  ***  TAP EJECT OR ADD TO LOAD MUSIC   ***   "
     }
@@ -184,7 +198,11 @@ fun MainDeck(
                         .padding(horizontal = 5.dp, vertical = 3.dp)
                 ) {
                     Text(
-                        text = Track.formatLedTimer(state.positionMs, state.showRemainingTime, state.durationMs),
+                        text = if (state.isLive) {
+                            "LIVE"
+                        } else {
+                            Track.formatLedTimer(state.positionMs, state.showRemainingTime, state.durationMs)
+                        },
                         color = skin.LedGreen,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
@@ -243,14 +261,18 @@ fun MainDeck(
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.SpaceBetween
                     ) {
-                        LedTimeDisplay(
-                            positionMs = state.positionMs,
-                            durationMs = state.durationMs,
-                            isPlaying = state.isPlaying,
-                            isPaused = state.isPaused,
-                            showRemaining = state.showRemainingTime,
-                            onToggleMode = onToggleTimeMode
-                        )
+                        if (state.isLive) {
+                            LiveTimeBadge(onToggle = onToggleTimeMode)
+                        } else {
+                            LedTimeDisplay(
+                                positionMs = state.positionMs,
+                                durationMs = state.durationMs,
+                                isPlaying = state.isPlaying,
+                                isPaused = state.isPaused,
+                                showRemaining = state.showRemainingTime,
+                                onToggleMode = onToggleTimeMode
+                            )
+                        }
                         Spacer(Modifier.height(3.dp))
                         SpectrumCanvas(
                             snapshot = visualizer,
@@ -343,11 +365,24 @@ fun MainDeck(
                 (state.positionMs.toFloat() / state.durationMs.toFloat()).coerceIn(0f, 1f)
             } else 0f
 
-            WinampSeekBar(
-                progress = progress,
-                onSeekChange = {},
-                onSeekFinish = onSeekFinish
-            )
+            if (state.isLive) {
+                LiveSeekStrip(
+                    text = when {
+                        state.playbackError != null -> "STREAM ERROR · TAP TO RETRY"
+                        state.isBuffering -> "BUFFERING…"
+                        else -> "LIVE STREAM · SEEK DISABLED"
+                    },
+                    wifiOnly = state.wifiOnlyStreams,
+                    isError = state.playbackError != null,
+                    onClick = if (state.playbackError != null) onRetryStream else null
+                )
+            } else {
+                WinampSeekBar(
+                    progress = progress,
+                    onSeekChange = {},
+                    onSeekFinish = onSeekFinish
+                )
+            }
 
             // TRANSPORT CONTROLS + SHUFFLE / REPEAT + THOR MJÖLNIR EMBLEM
             Row(
@@ -428,6 +463,68 @@ private fun MiniLcdBadge(value: String) {
             fontSize = 9.5.sp,
             fontWeight = FontWeight.Bold,
             fontFamily = FontFamily.Monospace
+        )
+    }
+}
+
+
+@Composable
+private fun LiveTimeBadge(onToggle: () -> Unit) {
+    val skin = LocalThorSkin.current.palette
+    Row(
+        modifier = Modifier
+            .height(24.dp)
+            .clickable(onClick = onToggle),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text("●", color = skin.LedRed, fontSize = 10.sp)
+        Text(
+            text = "LIVE",
+            color = skin.LedGreen,
+            fontSize = 19.sp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = FontFamily.Monospace
+        )
+    }
+}
+
+@Composable
+private fun LiveSeekStrip(
+    text: String,
+    wifiOnly: Boolean,
+    isError: Boolean,
+    onClick: (() -> Unit)?
+) {
+    val skin = LocalThorSkin.current.palette
+    val color = when {
+        isError -> skin.LedRed
+        text.startsWith("BUFFERING") -> skin.LedAmber
+        else -> skin.LedGreen
+    }
+    val clickable = if (onClick != null) {
+        Modifier.clickable(onClick = onClick)
+    } else {
+        Modifier
+    }
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(18.dp)
+            .winampRecessedLcd(bevelWidth = 1.dp)
+            .then(clickable)
+            .padding(horizontal = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        Text("●", color = color, fontSize = 9.sp)
+        Text(
+            text = if (wifiOnly) "$text · WI-FI ONLY" else text,
+            color = color,
+            fontSize = 9.sp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = FontFamily.Monospace,
+            modifier = Modifier.weight(1f)
         )
     }
 }

@@ -12,12 +12,14 @@
 
 ---
 
-## Zero-Internet / Zero-Telemetry Proof
+## No-Telemetry & Network Policy
 
 Verified automatically at build time (`:app:verifyNoForbiddenPermissions`), in JVM unit tests (`app/src/test/java/com/thoramp/PrivacyManifestTest.kt`), in Android runtime tests (`app/src/androidTest/java/com/thoramp/ThorAmpInstrumentedTest.kt`), and via `aapt2 dump permissions` on the compiled APK:
 
 ```text
 package: com.thoramp
+uses-permission: name='android.permission.INTERNET'
+uses-permission: name='android.permission.ACCESS_NETWORK_STATE'
 uses-permission: name='android.permission.FOREGROUND_SERVICE'
 uses-permission: name='android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK'
 uses-permission: name='android.permission.WAKE_LOCK'
@@ -26,9 +28,10 @@ uses-permission: name='android.permission.READ_MEDIA_AUDIO'
 uses-permission: name='android.permission.READ_EXTERNAL_STORAGE' maxSdkVersion='32'
 ```
 
-- **No `INTERNET` permission** — Android's kernel/SELinux strictly blocks socket creation.
-- **No `ACCESS_NETWORK_STATE`** — explicitly stripped even from transitive Media3 manifests via `tools:node="remove"`.
-- **No `RECORD_AUDIO` permission** — the 19-band FFT Spectrum Analyzer and Oscilloscope read directly from our own PCM stream inside `app/src/main/java/com/thoramp/audio/ThorAudioProcessor.kt`.
+- **Network is user-initiated** — `INTERNET` is used only for radio/podcast URLs the user adds, or downloads/refreshes they explicitly enable. No analytics, ads, trackers or background phone-home.
+- **HTTPS only** — cleartext traffic is disabled in `network_security_config.xml`; HTTP stream entries are rejected.
+- **Still no `RECORD_AUDIO`** — the 19-band FFT Spectrum Analyzer and Oscilloscope read directly from our own PCM stream inside `app/src/main/java/com/thoramp/audio/ThorAudioProcessor.kt`.
+- **Location and AD_ID remain absent** — the Gradle gate fails the build if they appear.
 
 ---
 
@@ -65,12 +68,20 @@ Default rendering is pixel-identical to Phase 3–5 because `SkinPalette()` defa
 
 **P5 — polish** (implemented): authentic windowshade (`titlebar.bmp` 275×14 shade row, `text.bmp` mini-time, shade position thumb, mini transport/seek hit targets, expand/close buttons); pressed sprite frames for the main transport/shuffle/repeat/EQ/PL and titlebar buttons, the EQ ON/AUTO/PRESETS buttons and the playlist menu buttons; and PNG-only `.wsz` support (sprite lookup tries `.bmp` then `.png` in the archive, sampler, atlases, preview and repository checks). Added `SkinSpritesTest` coverage for all new regions and a PNG fixture verified on-device (`TopazPNG.wsz`). Signed release APK built with the privacy gate and sideloaded over the existing release install on the physical phone without losing data.
 
+**S1 — internet radio** (implemented): replaced the zero-network policy with a no-telemetry policy (INTERNET + ACCESS_NETWORK_STATE, HTTPS-only network config, updated gates/tests/About audit). Added `StreamResolver` (PLS/M3U/HLS/direct, HTTPS-only, 1 MB cap, relative URLs), `ADD → ADD STREAM URL` dialog, Media3 HLS support, live-track persistence (`isStream` + Room migration), and `LIVE` UI states in the main deck, windowshade and authentic `.wsz` renderer. Unit tests cover PLS/M3U/HLS/HTTPS policy.
+
+**S2 — radio polish** (implemented): lightweight ICY/Shoutcast metadata reader (separate connection, first metadata block only) feeds now-playing into the token and authentic marquees. Added the persisted **Wi-Fi only** setting (About + Add Stream dialog) enforced before playing streams, plus BUFFERING / STREAM ERROR / TAP TO RETRY states in the token live strip and the authentic `text.bmp` seek groove. Retry rebuilds the queue item so ExoPlayer leaves its error state. Verified on the emulator: ICY title in the marquee, Wi-Fi-off buffering then error, Wi-Fi-only play rejection message, and recovery after reconnecting. Station artwork is deferred — progressive radio streams do not expose artwork URLs.
+
+**S3 — podcasts** (implemented): RSS 2.0 + iTunes parser (`PodcastFeedParser`) with HTTPS enclosure filtering, lenient date/duration parsing, HTML stripping and XXE hardening; Room v3 adds podcast feed metadata plus `sourceType`/`parentId`/`publishedAt` on queue rows. New Add Podcast dialog, podcast feed storage with ETag/Last-Modified, on-demand **MISC → REFRESH PODCASTS**, and mixed-playlist source filters (`ALL/LOCAL/RADIO/PODCASTS`) with LOCAL/RADIO/PODCAST badges. Token rows show Coil-loaded episode artwork; authentic `.wsz` rows stay text-only with the pledit 9-patch untouched. Verified with the NPR Planet Money feed: 45+ episodes imported, artwork loaded, podcast playback/seek, filters, refresh and persistence across restart. Played/unplayed state and episode downloads are scheduled for S4.
+
+**S4 — downloads & release** (implemented): podcast episodes download into app-private `files/podcasts/` with progress, atomic temp files, a 300 MB cap and local-file playback (`playTrackAt` rebuilds media items so a freshly downloaded episode switches offline immediately). Downloaded rows show ✓ (tap to remove); completed episodes get a played ✓. Feed management (`MISC → MANAGE PODCASTS`) lists feeds with two-step delete and an opt-in 24-hour WorkManager auto-refresh (off by default; worker verified). Room v4 adds `downloadedPath`/`played`; missing downloads self-heal on startup. Verified on-device: download → Wi-Fi off → episode plays from local storage; delete feed removes episodes/downloads; worker runs when enabled. Version bumped to **1.2.0** (versionCode 6).
+
 ---
 
 ## Build & Sideload Instructions
 
 ```bash
-export JAVA_HOME=/home/linuxbrew/.linuxbrew/opt/openjdk@21
+export JAVA_HOME=/home/stephen/.jdks/temurin-21
 export PATH="$JAVA_HOME/bin:$PATH"
 
 # Build & run all unit tests + privacy manifest gate

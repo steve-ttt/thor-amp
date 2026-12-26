@@ -1,0 +1,258 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1600" height="1100" viewBox="0 0 1600 1100">
+<defs>
+  <linearGradient id="chassis" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#2B3046"/><stop offset="0.55" stop-color="#202436"/>
+    <stop offset="1" stop-color="#161926"/>
+  </linearGradient>
+  <linearGradient id="title" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#303650"/><stop offset="0.6" stop-color="#1D2133"/>
+    <stop offset="1" stop-color="#141724"/>
+  </linearGradient>
+  <linearGradient id="btn" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#D0D7E5"/><stop offset="1" stop-color="#939DB2"/>
+  </linearGradient>
+  <linearGradient id="btnActive" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#7CE87C"/><stop offset="1" stop-color="#3C9A3C"/>
+  </linearGradient>
+  <linearGradient id="art" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#FFB300"/><stop offset="0.5" stop-color="#7B3FE4"/>
+    <stop offset="1" stop-color="#35E0FF"/>
+  </linearGradient>
+  <linearGradient id="gold" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#F0D794"/><stop offset="0.5" stop-color="#C5A356"/>
+    <stop offset="1" stop-color="#6B5322"/>
+  </linearGradient>
+</defs>
+<rect x="0" y="0" width="1600" height="1100" fill="#0A0C12"/>
+<text x="40" y="48" fill="#C7CFE2" font-family="DejaVu Sans Mono, monospace" font-size="28" font-weight="bold" text-anchor="start" letter-spacing="1">THOR-AMP // STREAMING &amp; PODCASTS</text>
+<text x="40" y="78" fill="#8C94AB" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="normal" text-anchor="start">Draft UI mockup for review · one build · no telemetry · network only for user-added sources</text>
+<text x="40" y="108" fill="#F0D794" font-family="DejaVu Sans Mono, monospace" font-size="14" font-weight="bold" text-anchor="start">1 · MAIN DECK — LIVE RADIO</text>
+<rect x="40" y="120" width="740" height="350" fill="url(#chassis)" stroke="#565E7E" stroke-width="1.5"/>
+<rect x="48" y="128" width="724" height="28" fill="url(#title)"/>
+<line x1="56" y1="141" x2="764" y2="141" stroke="#C5A356" stroke-width="2"/>
+<g transform="translate(40,120)">
+<text x="16" y="24" fill="#F0D794" font-family="DejaVu Sans Mono, monospace" font-size="9" font-weight="normal" text-anchor="start">▮▮▮</text>
+<text x="708" y="24" fill="#F0D794" font-family="DejaVu Sans Mono, monospace" font-size="9" font-weight="normal" text-anchor="end">▮▮▮</text>
+<text x="362.0" y="27" fill="#DDE3F2" font-family="DejaVu Sans Mono, monospace" font-size="12" font-weight="bold" text-anchor="middle" letter-spacing="2">THOR-AMP</text>
+<rect x="20" y="48" width="320" height="150" fill="#000000" stroke="#4A526D" stroke-width="1.5"/>
+<rect x="22" y="50" width="316" height="146" fill="none" stroke="#0D1019" stroke-width="1"/>
+<circle cx="38" cy="70" r="5" fill="#E82828"/>
+<text x="50" y="74" fill="#E82828" font-family="DejaVu Sans Mono, monospace" font-size="11" font-weight="bold" text-anchor="start" letter-spacing="1">ON AIR</text>
+<text x="34" y="120" fill="#00EE00" font-family="DejaVu Sans Mono, monospace" font-size="54" font-weight="bold" text-anchor="start" letter-spacing="2">LIVE</text>
+<text x="36" y="148" fill="#00EE00" font-family="DejaVu Sans Mono, monospace" font-size="15" font-weight="bold" text-anchor="start">SYNTHWAVE.FM</text>
+<text x="36" y="164" fill="#8C94AB" font-family="DejaVu Sans Mono, monospace" font-size="10.5" font-weight="normal" text-anchor="start">The Midnight — Neon Drive</text>
+<rect x="38" y="186" width="10" height="6" fill="url(#gold)"/>
+<rect x="56" y="182" width="10" height="10" fill="url(#gold)"/>
+<rect x="74" y="178" width="10" height="14" fill="url(#gold)"/>
+<rect x="92" y="174" width="10" height="18" fill="url(#gold)"/>
+<rect x="110" y="180" width="10" height="12" fill="url(#gold)"/>
+<rect x="128" y="172" width="10" height="20" fill="url(#gold)"/>
+<rect x="146" y="176" width="10" height="16" fill="url(#gold)"/>
+<rect x="164" y="184" width="10" height="8" fill="url(#gold)"/>
+<rect x="182" y="174" width="10" height="18" fill="url(#gold)"/>
+<rect x="200" y="180" width="10" height="12" fill="url(#gold)"/>
+<rect x="218" y="185" width="10" height="7" fill="url(#gold)"/>
+<rect x="236" y="178" width="10" height="14" fill="url(#gold)"/>
+<rect x="254" y="183" width="10" height="9" fill="url(#gold)"/>
+<rect x="272" y="187" width="10" height="5" fill="url(#gold)"/>
+<rect x="352" y="48" width="354" height="34" fill="#000000" stroke="#0D1019" stroke-width="1"/>
+<text x="362" y="70" fill="#00EE00" font-family="DejaVu Sans Mono, monospace" font-size="11" font-weight="bold" text-anchor="start">NOW PLAYING · THE MIDNIGHT — NEON DRIVE</text>
+<text x="352" y="104" fill="#00EE00" font-family="DejaVu Sans Mono, monospace" font-size="11" font-weight="normal" text-anchor="start">320 kbps</text>
+<text x="438" y="104" fill="#00EE00" font-family="DejaVu Sans Mono, monospace" font-size="11" font-weight="normal" text-anchor="start">44 kHz</text>
+<text x="506" y="104" fill="#00EE00" font-family="DejaVu Sans Mono, monospace" font-size="11" font-weight="bold" text-anchor="start">stereo</text>
+<rect x="352" y="114" width="170" height="10" fill="#000000" stroke="#424A5E" stroke-width="1"/>
+<rect x="352" y="114" width="118" height="10" fill="url(#gold)"/>
+<rect x="462" y="112" width="12" height="14" fill="url(#btn)" stroke="#424A5E" stroke-width="1"/>
+<rect x="532" y="114" width="96" height="10" fill="#000000" stroke="#424A5E" stroke-width="1"/>
+<rect x="532" y="114" width="48" height="10" fill="#00EE00"/>
+<rect x="576" y="112" width="12" height="14" fill="url(#btn)" stroke="#424A5E" stroke-width="1"/>
+<rect x="640" y="108" width="30" height="20" fill="url(#btn)" stroke="#0B0D14" stroke-width="1"/>
+<line x1="641" y1="109" x2="669" y2="109" stroke="#F2F5FC" stroke-width="1"/>
+<line x1="641" y1="127" x2="669" y2="127" stroke="#424A5E" stroke-width="1"/>
+<text x="655.0" y="121.24" fill="#1A1E2E" font-family="DejaVu Sans Mono, monospace" font-size="9" font-weight="bold" text-anchor="middle">EQ</text>
+<rect x="674" y="108" width="30" height="20" fill="url(#btn)" stroke="#0B0D14" stroke-width="1"/>
+<line x1="675" y1="109" x2="703" y2="109" stroke="#F2F5FC" stroke-width="1"/>
+<line x1="675" y1="127" x2="703" y2="127" stroke="#424A5E" stroke-width="1"/>
+<text x="689.0" y="121.24" fill="#1A1E2E" font-family="DejaVu Sans Mono, monospace" font-size="9" font-weight="bold" text-anchor="middle">PL</text>
+<rect x="20" y="210" width="684" height="16" fill="#06110A" stroke="#14384E" stroke-width="1"/>
+<circle cx="32" cy="218" r="4" fill="#E82828"/>
+<text x="44" y="222" fill="#00EE00" font-family="DejaVu Sans Mono, monospace" font-size="10" font-weight="bold" text-anchor="start">LIVE STREAM · SEEK DISABLED</text>
+<rect x="20" y="238" width="48" height="32" fill="url(#btn)" stroke="#0B0D14" stroke-width="1"/>
+<line x1="21" y1="239" x2="67" y2="239" stroke="#F2F5FC" stroke-width="1"/>
+<line x1="21" y1="269" x2="67" y2="269" stroke="#424A5E" stroke-width="1"/>
+<text x="44.0" y="259.04" fill="#1A1E2E" font-family="DejaVu Sans Mono, monospace" font-size="14" font-weight="bold" text-anchor="middle">|&lt;</text>
+<rect x="74" y="238" width="48" height="32" fill="url(#btnActive)" stroke="#0B0D14" stroke-width="1"/>
+<line x1="75" y1="239" x2="121" y2="239" stroke="#26FF26" stroke-width="1"/>
+<line x1="75" y1="269" x2="121" y2="269" stroke="#424A5E" stroke-width="1"/>
+<text x="98.0" y="259.04" fill="#1A1E2E" font-family="DejaVu Sans Mono, monospace" font-size="14" font-weight="bold" text-anchor="middle">&gt;</text>
+<rect x="128" y="238" width="48" height="32" fill="url(#btn)" stroke="#0B0D14" stroke-width="1"/>
+<line x1="129" y1="239" x2="175" y2="239" stroke="#F2F5FC" stroke-width="1"/>
+<line x1="129" y1="269" x2="175" y2="269" stroke="#424A5E" stroke-width="1"/>
+<text x="152.0" y="259.04" fill="#1A1E2E" font-family="DejaVu Sans Mono, monospace" font-size="14" font-weight="bold" text-anchor="middle">||</text>
+<rect x="182" y="238" width="48" height="32" fill="url(#btn)" stroke="#0B0D14" stroke-width="1"/>
+<line x1="183" y1="239" x2="229" y2="239" stroke="#F2F5FC" stroke-width="1"/>
+<line x1="183" y1="269" x2="229" y2="269" stroke="#424A5E" stroke-width="1"/>
+<text x="206.0" y="259.04" fill="#1A1E2E" font-family="DejaVu Sans Mono, monospace" font-size="14" font-weight="bold" text-anchor="middle">[]</text>
+<rect x="236" y="238" width="48" height="32" fill="url(#btn)" stroke="#0B0D14" stroke-width="1"/>
+<line x1="237" y1="239" x2="283" y2="239" stroke="#F2F5FC" stroke-width="1"/>
+<line x1="237" y1="269" x2="283" y2="269" stroke="#424A5E" stroke-width="1"/>
+<text x="260.0" y="259.04" fill="#1A1E2E" font-family="DejaVu Sans Mono, monospace" font-size="14" font-weight="bold" text-anchor="middle">&gt;|</text>
+<rect x="290" y="238" width="48" height="32" fill="url(#btn)" stroke="#0B0D14" stroke-width="1"/>
+<line x1="291" y1="239" x2="337" y2="239" stroke="#F2F5FC" stroke-width="1"/>
+<line x1="291" y1="269" x2="337" y2="269" stroke="#424A5E" stroke-width="1"/>
+<text x="314.0" y="259.04" fill="#1A1E2E" font-family="DejaVu Sans Mono, monospace" font-size="14" font-weight="bold" text-anchor="middle">△</text>
+<rect x="344" y="238" width="48" height="32" fill="url(#btn)" stroke="#0B0D14" stroke-width="1"/>
+<line x1="345" y1="239" x2="391" y2="239" stroke="#F2F5FC" stroke-width="1"/>
+<line x1="345" y1="269" x2="391" y2="269" stroke="#424A5E" stroke-width="1"/>
+<text x="368.0" y="259.04" fill="#1A1E2E" font-family="DejaVu Sans Mono, monospace" font-size="14" font-weight="bold" text-anchor="middle">⏏</text>
+<text x="410" y="250" fill="#00EE00" font-family="DejaVu Sans Mono, monospace" font-size="10" font-weight="normal" text-anchor="start">CONNECTED · 320 kbps · BUFFER 1.2s</text>
+<rect x="620" y="240" width="84" height="18" fill="#0B0D14" stroke="#35E0FF" stroke-width="1"/>
+<text x="662.0" y="253.0" fill="#35E0FF" font-family="DejaVu Sans Mono, monospace" font-size="9" font-weight="bold" text-anchor="middle">WI-FI ONLY</text>
+<text x="410" y="270" fill="#8C94AB" font-family="DejaVu Sans Mono, monospace" font-size="9.5" font-weight="normal" text-anchor="start">Radio metadata via ICY · no seek for live items</text>
+</g>
+<text x="820" y="108" fill="#F0D794" font-family="DejaVu Sans Mono, monospace" font-size="14" font-weight="bold" text-anchor="start">2 · PLAYLIST — MIXED SOURCES</text>
+<rect x="820" y="120" width="740" height="350" fill="url(#chassis)" stroke="#565E7E" stroke-width="1.5"/>
+<rect x="828" y="128" width="724" height="28" fill="url(#title)"/>
+<line x1="836" y1="141" x2="1544" y2="141" stroke="#C5A356" stroke-width="2"/>
+<g transform="translate(820,120)">
+<text x="16" y="24" fill="#F0D794" font-family="DejaVu Sans Mono, monospace" font-size="9" font-weight="normal" text-anchor="start">▮▮▮</text>
+<text x="708" y="24" fill="#F0D794" font-family="DejaVu Sans Mono, monospace" font-size="9" font-weight="normal" text-anchor="end">▮▮▮</text>
+<text x="362.0" y="27" fill="#DDE3F2" font-family="DejaVu Sans Mono, monospace" font-size="12" font-weight="bold" text-anchor="middle" letter-spacing="2">THOR-AMP PLAYLIST</text>
+<rect x="20" y="50" width="82" height="24" fill="#1E3A1E" stroke="#26FF26" stroke-width="1"/>
+<text x="61" y="66" fill="#26FF26" font-family="DejaVu Sans Mono, monospace" font-size="10" font-weight="bold" text-anchor="middle">ALL</text>
+<rect x="112" y="50" width="82" height="24" fill="#0B0D14" stroke="#8C94AB" stroke-width="1"/>
+<text x="153" y="66" fill="#8C94AB" font-family="DejaVu Sans Mono, monospace" font-size="10" font-weight="bold" text-anchor="middle">LOCAL</text>
+<rect x="204" y="50" width="82" height="24" fill="#0B0D14" stroke="#8C94AB" stroke-width="1"/>
+<text x="245" y="66" fill="#8C94AB" font-family="DejaVu Sans Mono, monospace" font-size="10" font-weight="bold" text-anchor="middle">RADIO</text>
+<rect x="296" y="50" width="82" height="24" fill="#0B0D14" stroke="#8C94AB" stroke-width="1"/>
+<text x="337" y="66" fill="#8C94AB" font-family="DejaVu Sans Mono, monospace" font-size="10" font-weight="bold" text-anchor="middle">PODCASTS</text>
+<rect x="14" y="88" width="696" height="44" fill="#000000" stroke="#121826" stroke-width="1"/>
+<text x="24" y="116" fill="#00EE00" font-family="DejaVu Sans Mono, monospace" font-size="11.5" font-weight="normal" text-anchor="start">1. Valhalla Bass — 60Hz Sub Test</text>
+<rect x="540" y="100" width="62" height="18" fill="#0B0D14" stroke="#8C94AB" stroke-width="1"/>
+<text x="571.0" y="113.0" fill="#8C94AB" font-family="DejaVu Sans Mono, monospace" font-size="9" font-weight="bold" text-anchor="middle">LOCAL</text>
+<text x="700" y="116" fill="#00EE00" font-family="DejaVu Sans Mono, monospace" font-size="10.5" font-weight="normal" text-anchor="end">0:12</text>
+<rect x="14" y="134" width="696" height="44" fill="#000000" stroke="#121826" stroke-width="1"/>
+<text x="24" y="154" fill="#00EE00" font-family="DejaVu Sans Mono, monospace" font-size="11.5" font-weight="normal" text-anchor="start">2. SYNTHWAVE.FM</text>
+<text x="24" y="169" fill="#8C94AB" font-family="DejaVu Sans Mono, monospace" font-size="9" font-weight="normal" text-anchor="start">The Midnight — Neon Drive</text>
+<rect x="540" y="146" width="62" height="18" fill="#0B0D14" stroke="#00EE00" stroke-width="1"/>
+<text x="571.0" y="159.0" fill="#00EE00" font-family="DejaVu Sans Mono, monospace" font-size="9" font-weight="bold" text-anchor="middle">RADIO</text>
+<text x="700" y="162" fill="#00EE00" font-family="DejaVu Sans Mono, monospace" font-size="10.5" font-weight="normal" text-anchor="end">● LIVE</text>
+<rect x="14" y="180" width="696" height="44" fill="#000000" stroke="#121826" stroke-width="1"/>
+<text x="24" y="200" fill="#FFFFFF" font-family="DejaVu Sans Mono, monospace" font-size="11.5" font-weight="bold" text-anchor="start">3. The Midnight Podcast — Ep. 24: Neon Drive</text>
+<text x="24" y="215" fill="#26FF26" font-family="DejaVu Sans Mono, monospace" font-size="9" font-weight="normal" text-anchor="start">✓ DOWNLOADED</text>
+<rect x="540" y="192" width="62" height="18" fill="#0B0D14" stroke="#FFB000" stroke-width="1"/>
+<text x="571.0" y="205.0" fill="#FFB000" font-family="DejaVu Sans Mono, monospace" font-size="9" font-weight="bold" text-anchor="middle">PODCAST</text>
+<text x="700" y="208" fill="#FFFFFF" font-family="DejaVu Sans Mono, monospace" font-size="10.5" font-weight="bold" text-anchor="end">48:12</text>
+<rect x="14" y="226" width="696" height="44" fill="#000000" stroke="#121826" stroke-width="1"/>
+<text x="24" y="246" fill="#00EE00" font-family="DejaVu Sans Mono, monospace" font-size="11.5" font-weight="normal" text-anchor="start">4. SYNTHWAVE.FM — Deep Focus</text>
+<text x="24" y="261" fill="#8C94AB" font-family="DejaVu Sans Mono, monospace" font-size="9" font-weight="normal" text-anchor="start">Lofi currents · 128 kbps</text>
+<rect x="540" y="238" width="62" height="18" fill="#0B0D14" stroke="#00EE00" stroke-width="1"/>
+<text x="571.0" y="251.0" fill="#00EE00" font-family="DejaVu Sans Mono, monospace" font-size="9" font-weight="bold" text-anchor="middle">RADIO</text>
+<text x="700" y="254" fill="#00EE00" font-family="DejaVu Sans Mono, monospace" font-size="10.5" font-weight="normal" text-anchor="end">● LIVE</text>
+<text x="24" y="294" fill="#8C94AB" font-family="DejaVu Sans Mono, monospace" font-size="9.5" font-weight="normal" text-anchor="start">Mixed sources share one queue · filters apply to the list</text>
+<rect x="20" y="310" width="64" height="30" fill="url(#btnActive)" stroke="#0B0D14" stroke-width="1"/>
+<line x1="21" y1="311" x2="83" y2="311" stroke="#26FF26" stroke-width="1"/>
+<line x1="21" y1="339" x2="83" y2="339" stroke="#424A5E" stroke-width="1"/>
+<text x="52.0" y="328.6" fill="#1A1E2E" font-family="DejaVu Sans Mono, monospace" font-size="10" font-weight="bold" text-anchor="middle">ADD</text>
+<rect x="92" y="310" width="64" height="30" fill="url(#btn)" stroke="#0B0D14" stroke-width="1"/>
+<line x1="93" y1="311" x2="155" y2="311" stroke="#F2F5FC" stroke-width="1"/>
+<line x1="93" y1="339" x2="155" y2="339" stroke="#424A5E" stroke-width="1"/>
+<text x="124.0" y="328.6" fill="#1A1E2E" font-family="DejaVu Sans Mono, monospace" font-size="10" font-weight="bold" text-anchor="middle">REM</text>
+<rect x="164" y="310" width="64" height="30" fill="url(#btn)" stroke="#0B0D14" stroke-width="1"/>
+<line x1="165" y1="311" x2="227" y2="311" stroke="#F2F5FC" stroke-width="1"/>
+<line x1="165" y1="339" x2="227" y2="339" stroke="#424A5E" stroke-width="1"/>
+<text x="196.0" y="328.6" fill="#1A1E2E" font-family="DejaVu Sans Mono, monospace" font-size="10" font-weight="bold" text-anchor="middle">SEL</text>
+<rect x="236" y="310" width="64" height="30" fill="url(#btn)" stroke="#0B0D14" stroke-width="1"/>
+<line x1="237" y1="311" x2="299" y2="311" stroke="#F2F5FC" stroke-width="1"/>
+<line x1="237" y1="339" x2="299" y2="339" stroke="#424A5E" stroke-width="1"/>
+<text x="268.0" y="328.6" fill="#1A1E2E" font-family="DejaVu Sans Mono, monospace" font-size="10" font-weight="bold" text-anchor="middle">MISC</text>
+<rect x="308" y="310" width="64" height="30" fill="url(#btn)" stroke="#0B0D14" stroke-width="1"/>
+<line x1="309" y1="311" x2="371" y2="311" stroke="#F2F5FC" stroke-width="1"/>
+<line x1="309" y1="339" x2="371" y2="339" stroke="#424A5E" stroke-width="1"/>
+<text x="340.0" y="328.6" fill="#1A1E2E" font-family="DejaVu Sans Mono, monospace" font-size="10" font-weight="bold" text-anchor="middle">LIST</text>
+<rect x="470" y="310" width="104" height="30" fill="url(#btnActive)" stroke="#0B0D14" stroke-width="1"/>
+<line x1="471" y1="311" x2="573" y2="311" stroke="#26FF26" stroke-width="1"/>
+<line x1="471" y1="339" x2="573" y2="339" stroke="#424A5E" stroke-width="1"/>
+<text x="522.0" y="328.6" fill="#1A1E2E" font-family="DejaVu Sans Mono, monospace" font-size="10" font-weight="bold" text-anchor="middle">+ ADD URL</text>
+</g>
+<text x="40" y="518" fill="#F0D794" font-family="DejaVu Sans Mono, monospace" font-size="14" font-weight="bold" text-anchor="start">3 · ADD STREAM URL</text>
+<rect x="40" y="530" width="740" height="340" fill="url(#chassis)" stroke="#565E7E" stroke-width="1.5"/>
+<rect x="48" y="538" width="724" height="28" fill="url(#title)"/>
+<line x1="56" y1="551" x2="764" y2="551" stroke="#C5A356" stroke-width="2"/>
+<g transform="translate(40,530)">
+<text x="16" y="24" fill="#F0D794" font-family="DejaVu Sans Mono, monospace" font-size="9" font-weight="normal" text-anchor="start">▮▮▮</text>
+<text x="708" y="24" fill="#F0D794" font-family="DejaVu Sans Mono, monospace" font-size="9" font-weight="normal" text-anchor="end">▮▮▮</text>
+<text x="362.0" y="27" fill="#DDE3F2" font-family="DejaVu Sans Mono, monospace" font-size="12" font-weight="bold" text-anchor="middle" letter-spacing="2">ADD STREAM / RADIO</text>
+<text x="24" y="60" fill="#8C94AB" font-family="DejaVu Sans Mono, monospace" font-size="10" font-weight="bold" text-anchor="start" letter-spacing="1">STREAM OR PLAYLIST URL</text>
+<rect x="24" y="70" width="540" height="34" fill="#0D1019" stroke="#565E7E" stroke-width="1"/>
+<text x="34" y="92" fill="#00EE00" font-family="DejaVu Sans Mono, monospace" font-size="11" font-weight="normal" text-anchor="start">https://radio.cliamp.stream/synthwave/stream.pls</text>
+<rect x="574" y="70" width="96" height="34" fill="url(#btnActive)" stroke="#0B0D14" stroke-width="1"/>
+<line x1="575" y1="71" x2="669" y2="71" stroke="#26FF26" stroke-width="1"/>
+<line x1="575" y1="103" x2="669" y2="103" stroke="#424A5E" stroke-width="1"/>
+<text x="622.0" y="90.96" fill="#1A1E2E" font-family="DejaVu Sans Mono, monospace" font-size="11" font-weight="bold" text-anchor="middle">RESOLVE</text>
+<text x="24" y="124" fill="#8C94AB" font-family="DejaVu Sans Mono, monospace" font-size="9.5" font-weight="normal" text-anchor="start">Supports .pls · .m3u · .m3u8 (HLS) · direct MP3/AAC/OGG</text>
+<rect x="24" y="138" width="646" height="92" fill="#050A12" stroke="#1E5A3C" stroke-width="1"/>
+<circle cx="48" cy="166" r="10" fill="none" stroke="#26FF26" stroke-width="2"/>
+<text x="44" y="170" fill="#26FF26" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="bold" text-anchor="middle">✓</text>
+<text x="68" y="166" fill="#26FF26" font-family="DejaVu Sans Mono, monospace" font-size="13" font-weight="bold" text-anchor="start">PLS RESOLVED → SYNTHWAVE.FM</text>
+<text x="68" y="186" fill="#C7CFE2" font-family="DejaVu Sans Mono, monospace" font-size="10" font-weight="normal" text-anchor="start">MP3 · 320 kbps · 44.1 kHz · HTTPS · LIVE</text>
+<text x="68" y="204" fill="#8C94AB" font-family="DejaVu Sans Mono, monospace" font-size="9.5" font-weight="normal" text-anchor="start">1 stream · title: Synthwave Radio</text>
+<rect x="24" y="248" width="110" height="32" fill="url(#btnActive)" stroke="#0B0D14" stroke-width="1"/>
+<line x1="25" y1="249" x2="133" y2="249" stroke="#26FF26" stroke-width="1"/>
+<line x1="25" y1="279" x2="133" y2="279" stroke="#424A5E" stroke-width="1"/>
+<text x="79.0" y="267.96" fill="#1A1E2E" font-family="DejaVu Sans Mono, monospace" font-size="11" font-weight="bold" text-anchor="middle">ADD</text>
+<rect x="144" y="248" width="110" height="32" fill="url(#btn)" stroke="#0B0D14" stroke-width="1"/>
+<line x1="145" y1="249" x2="253" y2="249" stroke="#F2F5FC" stroke-width="1"/>
+<line x1="145" y1="279" x2="253" y2="279" stroke="#424A5E" stroke-width="1"/>
+<text x="199.0" y="267.96" fill="#1A1E2E" font-family="DejaVu Sans Mono, monospace" font-size="11" font-weight="bold" text-anchor="middle">CANCEL</text>
+<rect x="286" y="252" width="16" height="16" fill="#0D1019" stroke="#8C94AB" stroke-width="1"/>
+<text x="290" y="264" fill="#26FF26" font-family="DejaVu Sans Mono, monospace" font-size="11" font-weight="bold" text-anchor="start">✓</text>
+<text x="310" y="264" fill="#C7CFE2" font-family="DejaVu Sans Mono, monospace" font-size="10.5" font-weight="normal" text-anchor="start">Wi-Fi only</text>
+<text x="24" y="306" fill="#8C94AB" font-family="DejaVu Sans Mono, monospace" font-size="9.5" font-weight="normal" text-anchor="start">Network is used only when you press Play. No telemetry is sent.</text>
+</g>
+<text x="820" y="518" fill="#F0D794" font-family="DejaVu Sans Mono, monospace" font-size="14" font-weight="bold" text-anchor="start">4 · PODCASTS — ADD FEED + EPISODES</text>
+<rect x="820" y="530" width="740" height="340" fill="url(#chassis)" stroke="#565E7E" stroke-width="1.5"/>
+<rect x="828" y="538" width="724" height="28" fill="url(#title)"/>
+<line x1="836" y1="551" x2="1544" y2="551" stroke="#C5A356" stroke-width="2"/>
+<g transform="translate(820,530)">
+<text x="16" y="24" fill="#F0D794" font-family="DejaVu Sans Mono, monospace" font-size="9" font-weight="normal" text-anchor="start">▮▮▮</text>
+<text x="708" y="24" fill="#F0D794" font-family="DejaVu Sans Mono, monospace" font-size="9" font-weight="normal" text-anchor="end">▮▮▮</text>
+<text x="362.0" y="27" fill="#DDE3F2" font-family="DejaVu Sans Mono, monospace" font-size="12" font-weight="bold" text-anchor="middle" letter-spacing="2">ADD PODCAST (RSS)</text>
+<text x="24" y="60" fill="#8C94AB" font-family="DejaVu Sans Mono, monospace" font-size="10" font-weight="bold" text-anchor="start" letter-spacing="1">PODCAST RSS FEED URL</text>
+<rect x="24" y="70" width="540" height="34" fill="#0D1019" stroke="#565E7E" stroke-width="1"/>
+<text x="34" y="92" fill="#00EE00" font-family="DejaVu Sans Mono, monospace" font-size="11" font-weight="normal" text-anchor="start">https://themidnight.example.com/feed.xml</text>
+<rect x="574" y="70" width="96" height="34" fill="url(#btnActive)" stroke="#0B0D14" stroke-width="1"/>
+<line x1="575" y1="71" x2="669" y2="71" stroke="#26FF26" stroke-width="1"/>
+<line x1="575" y1="103" x2="669" y2="103" stroke="#424A5E" stroke-width="1"/>
+<text x="622.0" y="90.96" fill="#1A1E2E" font-family="DejaVu Sans Mono, monospace" font-size="11" font-weight="bold" text-anchor="middle">ADD FEED</text>
+<rect x="24" y="120" width="300" height="104" fill="#050A12" stroke="#121826" stroke-width="1"/>
+<rect x="36" y="132" width="80" height="80" fill="url(#art)" stroke="#565E7E" stroke-width="1"/>
+<text x="128" y="152" fill="#C7CFE2" font-family="DejaVu Sans Mono, monospace" font-size="12" font-weight="bold" text-anchor="start">The Midnight Podcast</text>
+<text x="128" y="170" fill="#8C94AB" font-family="DejaVu Sans Mono, monospace" font-size="10" font-weight="normal" text-anchor="start">The Midnight</text>
+<text x="128" y="188" fill="#00EE00" font-family="DejaVu Sans Mono, monospace" font-size="10" font-weight="normal" text-anchor="start">24 episodes</text>
+<text x="128" y="206" fill="#8C94AB" font-family="DejaVu Sans Mono, monospace" font-size="9" font-weight="normal" text-anchor="start">Refreshed 2h ago</text>
+<rect x="340" y="120" width="384" height="32" fill="#000000" stroke="#121826" stroke-width="1"/>
+<text x="350" y="141" fill="#00EE00" font-family="DejaVu Sans Mono, monospace" font-size="10.5" font-weight="normal" text-anchor="start">Ep. 24 — Neon Drive</text>
+<text x="648" y="141" fill="#C7CFE2" font-family="DejaVu Sans Mono, monospace" font-size="9.5" font-weight="normal" text-anchor="end">48:12</text>
+<rect x="668" y="127" width="46" height="18" fill="#0B0D14" stroke="#00EE00" stroke-width="1"/>
+<text x="691" y="140" fill="#00EE00" font-family="DejaVu Sans Mono, monospace" font-size="9" font-weight="bold" text-anchor="middle">DL</text>
+<rect x="340" y="156" width="384" height="32" fill="#000000" stroke="#121826" stroke-width="1"/>
+<text x="350" y="177" fill="#00EE00" font-family="DejaVu Sans Mono, monospace" font-size="10.5" font-weight="normal" text-anchor="start">Ep. 23 — Chrome Horizon</text>
+<text x="648" y="177" fill="#C7CFE2" font-family="DejaVu Sans Mono, monospace" font-size="9.5" font-weight="normal" text-anchor="end">52:04</text>
+<rect x="668" y="163" width="46" height="18" fill="#0B0D14" stroke="#8C94AB" stroke-width="1"/>
+<text x="691" y="176" fill="#8C94AB" font-family="DejaVu Sans Mono, monospace" font-size="9" font-weight="bold" text-anchor="middle">DL</text>
+<rect x="340" y="192" width="384" height="32" fill="#000000" stroke="#121826" stroke-width="1"/>
+<text x="350" y="213" fill="#00EE00" font-family="DejaVu Sans Mono, monospace" font-size="10.5" font-weight="normal" text-anchor="start">Ep. 22 — Night Shift</text>
+<text x="648" y="213" fill="#C7CFE2" font-family="DejaVu Sans Mono, monospace" font-size="9.5" font-weight="normal" text-anchor="end">44:58</text>
+<rect x="668" y="199" width="46" height="18" fill="#0B0D14" stroke="#26FF26" stroke-width="1"/>
+<text x="691" y="212" fill="#26FF26" font-family="DejaVu Sans Mono, monospace" font-size="9" font-weight="bold" text-anchor="middle">✓</text>
+<text x="24" y="246" fill="#8C94AB" font-family="DejaVu Sans Mono, monospace" font-size="9.5" font-weight="normal" text-anchor="start">On-demand refresh · ETag/Last-Modified · newest first</text>
+<text x="24" y="268" fill="#8C94AB" font-family="DejaVu Sans Mono, monospace" font-size="9.5" font-weight="normal" text-anchor="start">Episode downloads go to app storage for offline listening.</text>
+<text x="24" y="290" fill="#8C94AB" font-family="DejaVu Sans Mono, monospace" font-size="9.5" font-weight="normal" text-anchor="start">Auto-refresh is off by default.</text>
+</g>
+<line x1="40" y1="900" x2="1560" y2="900" stroke="#3A415C" stroke-width="1"/>
+<text x="40" y="930" fill="#F0D794" font-family="DejaVu Sans Mono, monospace" font-size="15" font-weight="bold" text-anchor="start">No telemetry. No analytics. No ads.</text>
+<text x="40" y="954" fill="#C7CFE2" font-family="DejaVu Sans Mono, monospace" font-size="11" font-weight="normal" text-anchor="start">Network access is limited to streams, podcast feeds and episode downloads you explicitly add.</text>
+<text x="40" y="986" fill="#8C94AB" font-family="DejaVu Sans Mono, monospace" font-size="10.5" font-weight="normal" text-anchor="start">S1  radio + URL import      →      S2  now-playing / Wi-Fi / retry      →      S3  podcasts      →      S4  downloads</text>
+<text x="1560" y="1030" fill="#8C94AB" font-family="DejaVu Sans Mono, monospace" font-size="10" font-weight="normal" text-anchor="end">Draft mockup — not final</text>
+</svg>

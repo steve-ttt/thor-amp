@@ -20,10 +20,13 @@ import com.thoramp.ui.skin.SkinsDialog
 import com.thoramp.ui.skin.rememberWszAtlases
 import com.thoramp.state.ThorViewModel
 import com.thoramp.ui.decks.AboutPrivacyDialog
+import com.thoramp.ui.decks.AddPodcastDialog
+import com.thoramp.ui.decks.AddStreamDialog
 import com.thoramp.ui.decks.EqPresetsDialog
 import com.thoramp.ui.decks.EqualizerDeck
 import com.thoramp.ui.decks.MainDeck
 import com.thoramp.ui.decks.PlaylistDeck
+import com.thoramp.ui.decks.PodcastFeedsDialog
 import com.thoramp.ui.decks.TrackInfoDialog
 
 /**
@@ -50,6 +53,7 @@ fun ThorAmpScreen(
     val skins by viewModel.skins.collectAsStateWithLifecycle()
     val activeSkin by viewModel.activeSkin.collectAsStateWithLifecycle()
     val atlases = rememberWszAtlases(activeSkin)
+    val podcastFeeds by viewModel.podcastFeeds.collectAsStateWithLifecycle()
 
     val mainDeckState = ui.toMainDeckState(eq, streamInfo)
 
@@ -94,6 +98,7 @@ fun ThorAmpScreen(
                         onSeekFinish = viewModel::seekToFraction,
                         onOpenTrackInfo = viewModel::openTrackInfo,
                         onOpenAbout = { viewModel.setShowAboutDialog(true) },
+                        onRetryStream = viewModel::retryStream,
                         atlases = atlases
                     )
 
@@ -125,6 +130,15 @@ fun ThorAmpScreen(
                         onTrackLongClick = viewModel::onPlaylistTrackLongClick,
                         onAddFolder = onPickFolder,
                         onAddFiles = onPickFiles,
+                        onAddStream = { viewModel.setShowAddStreamDialog(true) },
+                        onAddPodcast = { viewModel.setShowAddPodcastDialog(true) },
+                        onRefreshPodcasts = viewModel::refreshPodcastFeeds,
+                        playlistFilter = ui.playlistFilter,
+                        onFilterChange = viewModel::setPlaylistFilter,
+                        downloadingIds = ui.downloadingIds,
+                        downloadProgress = ui.downloadProgress,
+                        onDownloadEpisode = viewModel::downloadEpisode,
+                        onManagePodcasts = { viewModel.setShowManagePodcastsDialog(true) },
                         onScanDeviceMusic = onScanDeviceMusic,
                         onRemoveSelected = viewModel::removeSelected,
                         onCropSelected = viewModel::cropSelected,
@@ -179,6 +193,7 @@ fun ThorAmpScreen(
                     onSeekFinish = viewModel::seekToFraction,
                     onOpenTrackInfo = viewModel::openTrackInfo,
                     onOpenAbout = { viewModel.setShowAboutDialog(true) },
+                    onRetryStream = viewModel::retryStream,
                     atlases = atlases
                 )
 
@@ -209,6 +224,15 @@ fun ThorAmpScreen(
                         onTrackLongClick = viewModel::onPlaylistTrackLongClick,
                         onAddFolder = onPickFolder,
                         onAddFiles = onPickFiles,
+                        onAddStream = { viewModel.setShowAddStreamDialog(true) },
+                        onAddPodcast = { viewModel.setShowAddPodcastDialog(true) },
+                        onRefreshPodcasts = viewModel::refreshPodcastFeeds,
+                        playlistFilter = ui.playlistFilter,
+                        onFilterChange = viewModel::setPlaylistFilter,
+                        downloadingIds = ui.downloadingIds,
+                        downloadProgress = ui.downloadProgress,
+                        onDownloadEpisode = viewModel::downloadEpisode,
+                        onManagePodcasts = { viewModel.setShowManagePodcastsDialog(true) },
                         onScanDeviceMusic = onScanDeviceMusic,
                         onRemoveSelected = viewModel::removeSelected,
                         onCropSelected = viewModel::cropSelected,
@@ -263,11 +287,45 @@ fun ThorAmpScreen(
             keepScreenOn = ui.keepScreenOn,
             onToggleSingleTap = viewModel::toggleSingleTapToPlay,
             onToggleKeepScreenOn = viewModel::toggleKeepScreenOn,
+            wifiOnlyStreams = ui.wifiOnlyStreams,
+            onToggleWifiOnly = viewModel::setWifiOnlyStreams,
             onOpenSkins = {
                 viewModel.setShowAboutDialog(false)
                 viewModel.setShowSkinsDialog(true)
             },
             onDismiss = { viewModel.setShowAboutDialog(false) }
+        )
+    }
+
+    if (ui.showAddStreamDialog) {
+        AddStreamDialog(
+            isResolving = ui.isResolvingStream,
+            error = ui.streamError,
+            wifiOnly = ui.wifiOnlyStreams,
+            onToggleWifiOnly = viewModel::setWifiOnlyStreams,
+            onAdd = viewModel::addStream,
+            onDismiss = { viewModel.setShowAddStreamDialog(false) }
+        )
+    }
+
+    if (ui.showAddPodcastDialog) {
+        AddPodcastDialog(
+            isImporting = ui.isImportingPodcast,
+            error = ui.podcastError,
+            onAdd = viewModel::addPodcastFeed,
+            onDismiss = { viewModel.setShowAddPodcastDialog(false) }
+        )
+    }
+
+    if (ui.showManagePodcastsDialog) {
+        PodcastFeedsDialog(
+            feeds = podcastFeeds,
+            autoRefresh = ui.podcastAutoRefresh,
+            isRefreshing = ui.isScanning,
+            onToggleAutoRefresh = viewModel::setPodcastAutoRefresh,
+            onRefresh = viewModel::refreshPodcastFeeds,
+            onDeleteFeed = viewModel::deletePodcastFeed,
+            onDismiss = { viewModel.setShowManagePodcastsDialog(false) }
         )
     }
 

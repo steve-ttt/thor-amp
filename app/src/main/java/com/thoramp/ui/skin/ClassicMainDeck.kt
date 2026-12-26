@@ -75,6 +75,7 @@ fun ClassicMainDeck(
     onSeekFinish: (Float) -> Unit,
     onOpenTrackInfo: () -> Unit,
     onOpenAbout: () -> Unit,
+    onRetryStream: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val skin = LocalThorSkin.current.palette
@@ -192,12 +193,18 @@ fun ClassicMainDeck(
             ClassicPressArea(219f, 58f, 23f, 12f, { pressedId = if (it) 9 else 0 }, onToggleEq)
             ClassicPressArea(242f, 58f, 23f, 12f, { pressedId = if (it) 10 else 0 }, onTogglePlaylist)
 
-            // --- seek --------------------------------------------------------
-            ClassicDragArea(
-                x = 16f, y = 72f, width = 248f, height = 10f,
-                onFraction = {},
-                onFinish = onSeekFinish
-            )
+            // --- seek / live retry -------------------------------------------
+            if (state.isLive) {
+                if (state.playbackError != null) {
+                    ClassicTapArea(16f, 72f, 248f, 10f, onRetryStream)
+                }
+            } else {
+                ClassicDragArea(
+                    x = 16f, y = 72f, width = 248f, height = 10f,
+                    onFraction = {},
+                    onFinish = onSeekFinish
+                )
+            }
 
             // --- transport ---------------------------------------------------
             ClassicPressArea(16f, 88f, 23f, 18f, { pressedId = if (it) 1 else 0 }, onPrevious)
@@ -220,10 +227,15 @@ fun ClassicMainDeck(
 private fun buildMarqueeText(state: MainDeckState): String {
     val track = state.currentTrack
     return if (track != null && state.currentTrackIndex >= 0) {
-        val duration = Track.formatDuration(
-            state.durationMs.takeIf { it > 0L } ?: track.durationMs
-        )
-        "${state.currentTrackIndex + 1}. ${track.displayLabel} ($duration)   ***   ".uppercase()
+        val duration = if (track.isStream) {
+            "LIVE"
+        } else {
+            Track.formatDuration(state.durationMs.takeIf { it > 0L } ?: track.durationMs)
+        }
+        val now = if (track.isStream) {
+            state.nowPlaying.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""
+        } else ""
+        "${state.currentTrackIndex + 1}. ${track.displayLabel}$now ($duration)   ***   ".uppercase()
     } else {
         "THOR-AMP 1.0  ***  100% OFFLINE LOCAL AUDIO  ***  TAP EJECT OR ADD TO LOAD MUSIC   ***   "
     }
@@ -303,19 +315,36 @@ private fun DrawScope.drawClassicDeck(
     }
     blit(atlases.playpaus, indicator, 26f, 28f, unit)
 
-    // Clock digits (the colon is painted into main.bmp by the skin author)
-    val numberSheet = atlases.numsEx ?: atlases.numbers
-    val digitX = floatArrayOf(48f, 60f, 78f, 90f)
-    digits.forEachIndexed { index, char ->
-        val digit = char.digitToIntOrNull() ?: return@forEachIndexed
-        blit(numberSheet, SkinSprites.digit(digit), digitX[index], 26f, unit)
-    }
-    if (showMinus) {
+    // Clock: live streams use the skin's bitmap font instead of the digit sheet.
+    if (state.isLive) {
+        drawBitmapText(atlases.text, "LIVE", 48f, 26f, unit, maxChars = 4)
         drawRect(
-            color = skin.LedGreen,
-            topLeft = Offset(38f * unit, 32f * unit),
-            size = Size(5f * unit, 1.4f * unit)
+            color = skin.LedRed,
+            topLeft = Offset(39f * unit, 31f * unit),
+            size = Size(3f * unit, 3f * unit)
         )
+        val status = when {
+            state.playbackError != null -> "ERROR - TAP RETRY"
+            state.isBuffering -> "BUFFERING"
+            else -> null
+        }
+        if (status != null) {
+            drawBitmapText(atlases.text, status, 20f, 73f, unit, maxChars = 31)
+        }
+    } else {
+        val numberSheet = atlases.numsEx ?: atlases.numbers
+        val digitX = floatArrayOf(48f, 60f, 78f, 90f)
+        digits.forEachIndexed { index, char ->
+            val digit = char.digitToIntOrNull() ?: return@forEachIndexed
+            blit(numberSheet, SkinSprites.digit(digit), digitX[index], 26f, unit)
+        }
+        if (showMinus) {
+            drawRect(
+                color = skin.LedGreen,
+                topLeft = Offset(38f * unit, 32f * unit),
+                size = Size(5f * unit, 1.4f * unit)
+            )
+        }
     }
 
     // Spectrum / oscilloscope
@@ -381,7 +410,7 @@ private fun DrawScope.drawClassicDeck(
 
     // Seek bar
     blit(atlases.posbar, SkinSprites.SEEK_BACKGROUND, 16f, 72f, unit)
-    if (state.durationMs > 0L) {
+    if (!state.isLive && state.durationMs > 0L) {
         val progress = (state.positionMs.toFloat() / state.durationMs.toFloat()).coerceIn(0f, 1f)
         blit(atlases.posbar, SkinSprites.SEEK_THUMB, 16f + progress * 219f, 72f, unit)
     }

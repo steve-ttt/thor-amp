@@ -96,6 +96,8 @@ fun AboutPrivacyDialog(
     keepScreenOn: Boolean,
     onToggleSingleTap: () -> Unit,
     onToggleKeepScreenOn: () -> Unit,
+    wifiOnlyStreams: Boolean,
+    onToggleWifiOnly: (Boolean) -> Unit,
     onOpenSkins: () -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -116,8 +118,6 @@ fun AboutPrivacyDialog(
         }.getOrDefault(emptySet())
     }
 
-    val hasInternet = "android.permission.INTERNET" in declaredPermissions
-    val hasNetworkState = "android.permission.ACCESS_NETWORK_STATE" in declaredPermissions
     val hasMic = "android.permission.RECORD_AUDIO" in declaredPermissions
 
     Dialog(onDismissRequest = onDismiss) {
@@ -149,7 +149,7 @@ fun AboutPrivacyDialog(
                             fontFamily = FontFamily.Monospace
                         )
                         Text(
-                            text = "Pure 90s Local Audio. Zero Cloud. Zero Telemetry.",
+                            text = "Local-first audio. No telemetry. Streams & podcasts optional.",
                             color = skin.LabelLight,
                             fontSize = 10.sp,
                             fontFamily = FontFamily.Monospace
@@ -172,10 +172,10 @@ fun AboutPrivacyDialog(
                         fontWeight = FontWeight.Bold,
                         fontFamily = FontFamily.Monospace
                     )
-                    AuditLine("INTERNET SOCKET", ok = !hasInternet, okText = "BLOCKED BY OS (ABSENT)")
-                    AuditLine("NETWORK STATE", ok = !hasNetworkState, okText = "ABSENT")
+                    AuditLine("NETWORK", ok = true, okText = "USER STREAMS/PODCASTS ONLY")
                     AuditLine("MICROPHONE", ok = !hasMic, okText = "ABSENT (DIRECT PCM FFT)")
                     AuditLine("ANALYTICS / ADS", ok = true, okText = "NONE COMPILED")
+                    AuditLine("BACKGROUND REQUESTS", ok = true, okText = "NONE BY DEFAULT")
                 }
 
                 // Quick ergonomics options
@@ -213,6 +213,24 @@ fun AboutPrivacyDialog(
                             text = if (keepScreenOn) "ON" else "OFF",
                             active = keepScreenOn,
                             onClick = onToggleKeepScreenOn,
+                            height = 24.dp
+                        )
+                    }
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Text(
+                            text = "STREAM ON WI-FI ONLY",
+                            color = skin.LabelLight,
+                            fontSize = 10.sp,
+                            fontFamily = FontFamily.Monospace
+                        )
+                        WinampLedToggleButton(
+                            text = if (wifiOnlyStreams) "ON" else "OFF",
+                            active = wifiOnlyStreams,
+                            onClick = { onToggleWifiOnly(!wifiOnlyStreams) },
                             height = 24.dp
                         )
                     }
