@@ -1,6 +1,6 @@
 # Streaming Radio & Podcasts — Implementation Plan
 
-**Status:** S1 + S2 implemented (internet radio + polish). S3–S4 pending.
+**Status:** S1–S3 implemented (internet radio, polish, podcasts). S4 pending.
 **Branch:** `feature/streaming-and-podcasts`
 **Base:** `main` @ `61231d7` (v1.1.3, versionCode 5)
 **Mockup:** `docs/mockups/streaming-podcasts-ui.svg` / `.png`
@@ -237,7 +237,7 @@ Rules:
 - RSS 2.0 `<channel>`: title, link, description, `itunes:author`, `itunes:image`, `image`.
 - `<item>`: title, `guid`, `pubDate`, `description`/`content:encoded` (strip HTML), `itunes:duration`, `itunes:episode`, `enclosure url/type/length`.
 - Validate enclosure: `https`, `audio/*` (or unknown → allow if extension looks audio), length cap.
-- Reject feeds > 5 MB or with no playable enclosures.
+- Reject feeds > 10 MB or with no playable enclosures.
 - Normalize relative artwork/enclosure URLs.
 - Deduplicate by GUID.
 - Store feed + episodes; preserve played state by GUID across refreshes.
@@ -364,7 +364,7 @@ The authentic `.wsz` renderer must remain pixel-compatible. Streaming/podcast fe
 | :--- | :--- | :--- |
 | **S1 — Foundation + radio** ✅ | No-telemetry policy + HTTPS-only network config; PLS/M3U/M3U8 resolver; ADD STREAM URL dialog; media3 HLS; LIVE UI in token + authentic modes; `isStream` persistence + Room migration; tests | Real PLS URL plays; live state correct; privacy tests/gates updated |
 | **S2 — Radio polish** ✅ | ICY now-playing via a lightweight metadata reader; Wi-Fi-only setting (About + Add Stream) with connectivity enforcement; BUFFERING/ERROR/RETRY states in token + authentic renderers; station artwork deferred (streams expose no artwork URL) | Now-playing marquee works; Wi-Fi-only blocks cellular; retry rebuilds the media item |
-| **S3 — Podcasts** | RSS model/parser, add-feed UI, episode list + filter, on-demand refresh, artwork, Room migration | Feed imports episodes; refresh updates; playback works |
+| **S3 — Podcasts** ✅ | RSS 2.0+iTunes parser, feed/episode Room v3 migration, Add Podcast dialog, mixed playlist badges + ALL/LOCAL/RADIO/PODCASTS filters, Coil artwork, on-demand ETag refresh | Feed imports episodes; refresh works; playback/seek works in token + authentic modes |
 | **S4 — Downloads + ship** | Episode downloads/offline, optional auto-refresh, full tests, docs, release | Download → airplane mode playback; release gates pass |
 
 Each pass is independently shippable; S1 alone already delivers radio.
@@ -396,7 +396,7 @@ Each pass is independently shippable; S1 alone already delivers radio.
 | 2 | Podcast UI | **Mixed playlist + source filters** (`ALL / LOCAL / RADIO / PODCASTS`). No separate deck. |
 | 3 | Downloads | **Yes** — optional per-episode download to app storage (S4), playable offline. |
 | 4 | Auto-refresh | **Yes**, but **opt-in per feed, default OFF**. User chooses interval; WorkManager runs only for enabled feeds. |
-| 5 | Artwork | **Coil** for podcast/station artwork (memory + disk cache, no telemetry). Deferred to S3; S1 radio needs no image library. |
+| 5 | Artwork | **Coil** for podcast artwork (memory + disk cache, no telemetry). Implemented in S3. |
 | 6 | Version | **v1.2.0** when this ships. |
 
 ### Coil (explanation)

@@ -22,11 +22,17 @@ import com.thoramp.audio.ThorPlaybackService
 import com.thoramp.audio.VisualizerSnapshot
 import com.thoramp.data.CustomEqPresetEntity
 import com.thoramp.data.LocalFileScanner
+import com.thoramp.data.PlaylistFilter
+import com.thoramp.data.PodcastFeedEntity
 import com.thoramp.data.PlayerPrefs
 import com.thoramp.data.PlaylistCodec
 import com.thoramp.data.RepeatMode
 import com.thoramp.data.ThorDatabase
+import com.thoramp.data.SourceType
 import com.thoramp.data.Track
+import com.thoramp.data.podcast.ParsedEpisode
+import com.thoramp.data.stream.HttpTextFetcher
+import com.thoramp.data.stream.UrlPolicy
 import com.thoramp.data.VisualizerMode
 import com.thoramp.data.stream.IcyMetadataReader
 import com.thoramp.data.stream.StreamResolver
@@ -81,7 +87,11 @@ data class ThorUiState(
     val nowPlaying: String = "",
     val isBuffering: Boolean = false,
     val playbackError: String? = null,
-    val wifiOnlyStreams: Boolean = false
+    val wifiOnlyStreams: Boolean = false,
+    val showAddPodcastDialog: Boolean = false,
+    val isImportingPodcast: Boolean = false,
+    val podcastError: String? = null,
+    val playlistFilter: PlaylistFilter = PlaylistFilter.ALL
 ) {
     val currentTrack: Track?
         get() = tracks.getOrNull(currentTrackIndex)
@@ -134,6 +144,8 @@ class ThorViewModel(application: Application) : AndroidViewModel(application) {
 
     private val skinRepository = SkinRepository(appContext)
     private val streamResolver = StreamResolver()
+    private val feedFetcher = HttpTextFetcher()
+    private val podcastParser = com.thoramp.data.podcast.PodcastFeedParser
     private val _activeSkin = MutableStateFlow(BuiltInSkins.ClassicSlate)
     val activeSkin: StateFlow<ThorSkin> = _activeSkin.asStateFlow()
     private val _skins = MutableStateFlow(BuiltInSkins.all)
@@ -200,9 +212,20 @@ class ThorViewModel(application: Application) : AndroidViewModel(application) {
         val saved = prefs.loadOnce()
         val loadedTracks = withContext(Dispatchers.IO) { dao.getQueueOnce().map { it.toTrack() } }
         val repaired = loadedTracks.map { track ->
-            if (!track.isStream && track.uri.startsWith("https://", ignoreCase = true)) {
-                track.copy(
+            when {
+                // Podcast episodes can be HTTPS but are seekable, not live radio.
+                track.parentId.isNotBlank() &&
+                    (track.sourceType != SourceType.PODCAST || track.isStream) -> track.copy(
+                    isStream = false,
+                    sourceType = SourceType.PODCAST,
+                    folderName = "Podcast"
+                )
+                // Legacy self-heal: a plain HTTPS row from before sourceType existed is radio.
+                !track.isStream &&
+                    track.sourceType == SourceType.LOCAL &&
+                    track.uri.startsWith("https://", ignoreCase = true) -> track.copy(
                     isStream = true,
+                    sourceType = SourceType.RADIO,
                     folderName = "Radio",
                     mimeType = if (track.mimeType.isBlank() &&
                         track.uri.substringBefore('?').endsWith(".m3u8", ignoreCase = true)
@@ -212,8 +235,7 @@ class ThorViewModel(application: Application) : AndroidViewModel(application) {
                         track.mimeType
                     }
                 )
-            } else {
-                track
+                else -> track
             }
         }
         if (repaired != loadedTracks) {
@@ -849,7 +871,8 @@ class ThorViewModel(application: Application) : AndroidViewModel(application) {
                         durationMs = entry.durationSeconds * 1000L,
                         mimeType = if (isHls) "application/x-mpegURL" else "",
                         folderName = if (isStream) "Radio" else "",
-                        isStream = isStream
+                        isStream = isStream,
+                        sourceType = if (isStream) SourceType.RADIO else SourceType.LOCAL
                     )
                 }
                 ImportedPlaylist(tracks, skippedHttp)
@@ -951,6 +974,127 @@ class ThorViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.update { it.copy(showAddStreamDialog = show, streamError = null) }
     }
 
+    fun setShowAddPodcastDialog(show: Boolean) {
+        _uiState.update { it.copy(showAddPodcastDialog = show, podcastError = null) }
+    }
+
+    fun setPlaylistFilter(filter: PlaylistFilter) {
+        _uiState.update { it.copy(playlistFilter = filter) }
+    }
+
+    fun addPodcastFeed(url: String) {
+        if (_uiState.value.isImportingPodcast) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isImportingPodcast = true, podcastError = null) }
+            val result = runCatching {
+                val validated = UrlPolicy.requireHttps(url)
+                val fetched = feedFetcher.fetchFeed(validated)
+                val parsed = withContext(Dispatchers.IO) {
+                    podcastParser.parse(fetched.body, validated)
+                }
+                val episodes = parsed.episodes.map { episode ->
+                    episode.toPodcastTrack(validated, parsed.title, parsed.artworkUrl)
+                }
+                val feed = PodcastFeedEntity(
+                    feedUrl = validated,
+                    title = parsed.title,
+                    author = parsed.author,
+                    artworkUrl = parsed.artworkUrl,
+                    description = parsed.description,
+                    etag = fetched.etag,
+                    lastModified = fetched.lastModified,
+                    lastFetched = System.currentTimeMillis()
+                )
+                withContext(Dispatchers.IO) { dao.upsertPodcastFeed(feed) }
+                parsed.title to episodes
+            }
+            _uiState.update { it.copy(isImportingPodcast = false) }
+            result
+                .onSuccess { (title, episodes) ->
+                    val existing = _uiState.value.tracks.map { it.uri }.toSet()
+                    val newTracks = episodes.filter { it.uri !in existing }
+                    if (newTracks.isNotEmpty()) appendTracks(newTracks)
+                    _uiState.update { it.copy(showAddPodcastDialog = false) }
+                    flashStatus("Added ${newTracks.size} episodes from $title")
+                }
+                .onFailure { error ->
+                    _uiState.update {
+                        it.copy(podcastError = error.message ?: "Could not load that podcast feed")
+                    }
+                }
+        }
+    }
+
+    fun refreshPodcastFeeds() {
+        viewModelScope.launch {
+            val feeds = withContext(Dispatchers.IO) { dao.getPodcastFeeds() }
+            if (feeds.isEmpty()) {
+                flashStatus("No podcast feeds to refresh")
+                return@launch
+            }
+            _uiState.update { it.copy(isScanning = true) }
+            var added = 0
+            var failed = 0
+            for (feed in feeds) {
+                val result = runCatching {
+                    val fetched = feedFetcher.fetchFeed(feed.feedUrl, feed.etag, feed.lastModified)
+                    if (fetched.notModified) return@runCatching 0
+                    val parsed = withContext(Dispatchers.IO) {
+                        podcastParser.parse(fetched.body, feed.feedUrl)
+                    }
+                    val existing = _uiState.value.tracks.map { it.uri }.toSet()
+                    val newTracks = parsed.episodes.map { episode ->
+                        episode.toPodcastTrack(feed.feedUrl, parsed.title, parsed.artworkUrl)
+                    }.filter { it.uri !in existing }
+                    if (newTracks.isNotEmpty()) appendTracks(newTracks)
+                    withContext(Dispatchers.IO) {
+                        dao.upsertPodcastFeed(
+                            feed.copy(
+                                title = parsed.title,
+                                author = parsed.author,
+                                artworkUrl = parsed.artworkUrl,
+                                description = parsed.description,
+                                etag = fetched.etag,
+                                lastModified = fetched.lastModified,
+                                lastFetched = System.currentTimeMillis()
+                            )
+                        )
+                    }
+                    newTracks.size
+                }
+                result.onSuccess { added += it }
+                result.onFailure { failed++ }
+            }
+            _uiState.update { it.copy(isScanning = false) }
+            flashStatus(
+                if (failed > 0) {
+                    "Podcast refresh: $added new, $failed failed"
+                } else {
+                    "Podcast refresh: $added new episodes"
+                }
+            )
+        }
+    }
+
+    private fun ParsedEpisode.toPodcastTrack(
+        feedUrl: String,
+        feedTitle: String,
+        feedArtwork: String
+    ): Track = Track(
+        uri = audioUrl,
+        title = title,
+        artist = feedTitle,
+        album = feedTitle,
+        durationMs = durationMs,
+        mimeType = mimeType,
+        folderName = "Podcast",
+        isStream = false,
+        artworkUrl = artworkUrl.ifBlank { feedArtwork },
+        sourceType = SourceType.PODCAST,
+        parentId = feedUrl,
+        publishedAt = publishedAt
+    )
+
     fun setWifiOnlyStreams(enabled: Boolean) {
         _uiState.update { it.copy(wifiOnlyStreams = enabled) }
         viewModelScope.launch { prefs.saveWifiOnlyStreams(enabled) }
@@ -989,7 +1133,8 @@ class ThorViewModel(application: Application) : AndroidViewModel(application) {
                         durationMs = 0L,
                         mimeType = stream.mimeType,
                         folderName = "Radio",
-                        isStream = true
+                        isStream = true,
+                        sourceType = SourceType.RADIO
                     )
                     val startIndex = _uiState.value.tracks.size
                     appendTracks(listOf(track))
@@ -1085,6 +1230,7 @@ class ThorViewModel(application: Application) : AndroidViewModel(application) {
                 .setTitle(title)
                 .setArtist(artist)
                 .setAlbumTitle(album)
+                .apply { if (artworkUrl.isNotBlank()) setArtworkUri(artworkUrl.toUri()) }
                 .build()
         )
         .build()

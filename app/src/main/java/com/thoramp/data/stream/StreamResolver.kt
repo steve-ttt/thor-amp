@@ -20,7 +20,10 @@ data class ResolvedStream(
 data class FetchedText(
     val body: String,
     val contentType: String?,
-    val finalUrl: String
+    val finalUrl: String,
+    val etag: String = "",
+    val lastModified: String = "",
+    val notModified: Boolean = false
 )
 
 fun interface TextFetcher {
@@ -190,7 +193,22 @@ class StreamResolver(
 
 /** Small HTTPS-only text fetcher used for PLS/M3U/RSS (1 MB cap, no cookies). */
 class HttpTextFetcher : TextFetcher {
-    override suspend fun fetch(url: String): FetchedText = withContext(Dispatchers.IO) {
+    override suspend fun fetch(url: String): FetchedText =
+        fetchInternal(url, etag = null, lastModified = null, maxBytes = MAX_STREAM_BYTES)
+
+    /** Larger body cap + conditional headers for podcast RSS feeds. */
+    suspend fun fetchFeed(
+        url: String,
+        etag: String? = null,
+        lastModified: String? = null
+    ): FetchedText = fetchInternal(url, etag, lastModified, MAX_FEED_BYTES)
+
+    private suspend fun fetchInternal(
+        url: String,
+        etag: String?,
+        lastModified: String?,
+        maxBytes: Int
+    ): FetchedText = withContext(Dispatchers.IO) {
         val validated = UrlPolicy.requireHttps(url)
         val connection = (URL(validated).openConnection() as HttpURLConnection).apply {
             connectTimeout = 10_000
@@ -198,14 +216,28 @@ class HttpTextFetcher : TextFetcher {
             instanceFollowRedirects = true
             requestMethod = "GET"
             setRequestProperty("User-Agent", "Thor-Amp/1.2 (+local player)")
-            setRequestProperty("Accept", "application/vnd.apple.mpegurl, audio/mpegurl, audio/x-scpls, text/plain, */*")
+            setRequestProperty("Accept", "application/vnd.apple.mpegurl, audio/mpegurl, audio/x-scpls, application/rss+xml, application/xml, text/xml, text/plain, */*")
+            if (!etag.isNullOrBlank()) setRequestProperty("If-None-Match", etag)
+            if (!lastModified.isNullOrBlank()) setRequestProperty("If-Modified-Since", lastModified)
         }
         try {
             val code = connection.responseCode
-            if (code !in 200..299) throw StreamResolveException("Server returned HTTP $code")
             val finalUrl = connection.url.toString()
             UrlPolicy.requireHttps(finalUrl)
+            if (code == HttpURLConnection.HTTP_NOT_MODIFIED) {
+                return@withContext FetchedText(
+                    body = "",
+                    contentType = connection.contentType?.substringBefore(';')?.trim(),
+                    finalUrl = finalUrl,
+                    etag = etag.orEmpty(),
+                    lastModified = lastModified.orEmpty(),
+                    notModified = true
+                )
+            }
+            if (code !in 200..299) throw StreamResolveException("Server returned HTTP $code")
             val contentType = connection.contentType?.substringBefore(';')?.trim()
+            val responseEtag = connection.getHeaderField("ETag").orEmpty()
+            val responseLastModified = connection.getHeaderField("Last-Modified").orEmpty()
             val output = ByteArrayOutputStream()
             val buffer = ByteArray(16 * 1024)
             var total = 0
@@ -214,17 +246,24 @@ class HttpTextFetcher : TextFetcher {
                     val count = input.read(buffer)
                     if (count < 0) break
                     total += count
-                    if (total > MAX_BODY_BYTES) throw StreamResolveException("Response is too large")
+                    if (total > maxBytes) throw StreamResolveException("Response is too large")
                     output.write(buffer, 0, count)
                 }
             }
-            FetchedText(output.toString(Charsets.UTF_8.name()), contentType, finalUrl)
+            FetchedText(
+                body = output.toString(Charsets.UTF_8.name()),
+                contentType = contentType,
+                finalUrl = finalUrl,
+                etag = responseEtag,
+                lastModified = responseLastModified
+            )
         } finally {
             connection.disconnect()
         }
     }
 
     private companion object {
-        const val MAX_BODY_BYTES = 1024 * 1024
+        const val MAX_STREAM_BYTES = 1024 * 1024
+        const val MAX_FEED_BYTES = 10 * 1024 * 1024
     }
 }

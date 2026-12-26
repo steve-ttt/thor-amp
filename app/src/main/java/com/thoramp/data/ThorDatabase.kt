@@ -32,7 +32,10 @@ data class QueueTrackEntity(
     val mimeType: String,
     val folderName: String,
     val isStream: Boolean = false,
-    val artworkUrl: String = ""
+    val artworkUrl: String = "",
+    val sourceType: String = "LOCAL",
+    val parentId: String = "",
+    val publishedAt: Long = 0L
 ) {
     fun toTrack(): Track = Track(
         id = id,
@@ -48,7 +51,10 @@ data class QueueTrackEntity(
         mimeType = mimeType,
         folderName = folderName,
         isStream = isStream,
-        artworkUrl = artworkUrl
+        artworkUrl = artworkUrl,
+        sourceType = SourceType.entries.firstOrNull { it.name == sourceType } ?: SourceType.LOCAL,
+        parentId = parentId,
+        publishedAt = publishedAt
     )
 
     companion object {
@@ -67,10 +73,26 @@ data class QueueTrackEntity(
             mimeType = track.mimeType,
             folderName = track.folderName,
             isStream = track.isStream,
-            artworkUrl = track.artworkUrl
+            artworkUrl = track.artworkUrl,
+            sourceType = track.sourceType.name,
+            parentId = track.parentId,
+            publishedAt = track.publishedAt
         )
     }
 }
+
+@Entity(tableName = "podcast_feeds")
+data class PodcastFeedEntity(
+    @PrimaryKey val feedUrl: String,
+    val title: String,
+    val author: String,
+    val artworkUrl: String,
+    val description: String,
+    val etag: String,
+    val lastModified: String,
+    val lastFetched: Long,
+    val autoRefresh: Boolean = false
+)
 
 @Entity(tableName = "custom_eq_presets")
 data class CustomEqPresetEntity(
@@ -120,11 +142,20 @@ interface ThorDao {
 
     @Query("DELETE FROM custom_eq_presets WHERE name = :name")
     suspend fun deleteCustomPreset(name: String)
+
+    @Query("SELECT * FROM podcast_feeds ORDER BY title ASC")
+    suspend fun getPodcastFeeds(): List<PodcastFeedEntity>
+
+    @Insert(onConflict = OnConflictStrategy.REPLACE)
+    suspend fun upsertPodcastFeed(entity: PodcastFeedEntity)
+
+    @Query("DELETE FROM podcast_feeds WHERE feedUrl = :feedUrl")
+    suspend fun deletePodcastFeed(feedUrl: String)
 }
 
 @Database(
-    entities = [QueueTrackEntity::class, CustomEqPresetEntity::class],
-    version = 2,
+    entities = [QueueTrackEntity::class, CustomEqPresetEntity::class, PodcastFeedEntity::class],
+    version = 3,
     exportSchema = false
 )
 abstract class ThorDatabase : RoomDatabase() {
@@ -138,6 +169,27 @@ abstract class ThorDatabase : RoomDatabase() {
             }
         }
 
+        private val MIGRATION_2_3 = object : Migration(2, 3) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE queue_tracks ADD COLUMN sourceType TEXT NOT NULL DEFAULT 'LOCAL'")
+                db.execSQL("ALTER TABLE queue_tracks ADD COLUMN parentId TEXT NOT NULL DEFAULT ''")
+                db.execSQL("ALTER TABLE queue_tracks ADD COLUMN publishedAt INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("UPDATE queue_tracks SET sourceType = 'RADIO' WHERE isStream = 1")
+                db.execSQL(
+                    "CREATE TABLE IF NOT EXISTS podcast_feeds (" +
+                        "feedUrl TEXT NOT NULL PRIMARY KEY, " +
+                        "title TEXT NOT NULL, " +
+                        "author TEXT NOT NULL, " +
+                        "artworkUrl TEXT NOT NULL, " +
+                        "description TEXT NOT NULL, " +
+                        "etag TEXT NOT NULL, " +
+                        "lastModified TEXT NOT NULL, " +
+                        "lastFetched INTEGER NOT NULL, " +
+                        "autoRefresh INTEGER NOT NULL)"
+                )
+            }
+        }
+
         @Volatile
         private var INSTANCE: ThorDatabase? = null
 
@@ -147,7 +199,7 @@ abstract class ThorDatabase : RoomDatabase() {
                     context.applicationContext,
                     ThorDatabase::class.java,
                     "thor_amp.db"
-                ).addMigrations(MIGRATION_1_2).build().also { INSTANCE = it }
+                ).addMigrations(MIGRATION_1_2, MIGRATION_2_3).build().also { INSTANCE = it }
             }
         }
     }

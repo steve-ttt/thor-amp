@@ -11,12 +11,14 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -41,6 +43,8 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.thoramp.data.PlaylistFilter
+import com.thoramp.data.SourceType
 import com.thoramp.data.Track
 import com.thoramp.data.skin.SkinSprites
 import com.thoramp.data.skin.SpriteRect
@@ -100,6 +104,10 @@ fun ClassicPlaylistDeck(
     onEject: () -> Unit,
     onClosePlaylist: () -> Unit,
     onAddStream: () -> Unit,
+    onAddPodcast: () -> Unit,
+    onRefreshPodcasts: () -> Unit,
+    playlistFilter: PlaylistFilter,
+    onFilterChange: (PlaylistFilter) -> Unit,
     atlases: WszAtlases,
     modifier: Modifier = Modifier
 ) {
@@ -115,27 +123,41 @@ fun ClassicPlaylistDeck(
     var showListMenu by remember { mutableStateOf(false) }
     var pressedButton by remember { mutableStateOf<String?>(null) }
 
-    LaunchedEffect(currentTrackIndex, tracks.size) {
-        if (currentTrackIndex in tracks.indices) {
-            val visible = listState.layoutInfo.visibleItemsInfo.any { it.index == currentTrackIndex }
-            if (!visible) listState.animateScrollToItem(currentTrackIndex)
+    val displayedTracks = remember(tracks, playlistFilter) {
+        tracks.mapIndexed { index, track -> index to track }
+            .filter { (_, track) ->
+                when (playlistFilter) {
+                    PlaylistFilter.ALL -> true
+                    PlaylistFilter.LOCAL -> track.sourceType == SourceType.LOCAL
+                    PlaylistFilter.RADIO -> track.sourceType == SourceType.RADIO
+                    PlaylistFilter.PODCASTS -> track.sourceType == SourceType.PODCAST
+                }
+            }
+    }
+
+    LaunchedEffect(currentTrackIndex, displayedTracks.size, playlistFilter) {
+        val position = displayedTracks.indexOfFirst { it.first == currentTrackIndex }
+        if (position >= 0) {
+            val visible = listState.layoutInfo.visibleItemsInfo.any { it.index == position }
+            if (!visible) listState.animateScrollToItem(position)
         }
     }
 
     val totalDuration = remember(tracks) { tracks.sumOf { it.durationMs.coerceAtLeast(0L) } }
     val currentIsLive = tracks.getOrNull(currentTrackIndex)?.isStream == true
     val visibleCount = listState.layoutInfo.visibleItemsInfo.size.coerceAtLeast(1)
-    val scrollFraction = if (tracks.size <= visibleCount) {
+    val scrollFraction = if (displayedTracks.size <= visibleCount) {
         0f
     } else {
-        (listState.firstVisibleItemIndex.toFloat() / (tracks.size - visibleCount).toFloat())
+        (listState.firstVisibleItemIndex.toFloat() / (displayedTracks.size - visibleCount).toFloat())
             .coerceIn(0f, 1f)
     }
+    val filterHeight = 18f
 
     BoxWithConstraints(modifier.fillMaxSize()) {
         val w = maxWidth.value
         val h = maxHeight.value
-        val listTop = PLAYLIST_TOP
+        val listTop = PLAYLIST_TOP + filterHeight
         val listBottom = h - PLAYLIST_BOTTOM
         val listHeight = (listBottom - listTop).coerceAtLeast(1f)
 
@@ -144,20 +166,44 @@ fun ClassicPlaylistDeck(
                 drawPlaylistChrome(sheet, w, h, scrollFraction, skin, density, pressedButton)
             }
 
+            // Filter chips live inside the list centre, never over the skin rails.
+            if (!isScanning && statusMessage.isNullOrBlank()) {
+                Row(
+                    modifier = Modifier
+                        .offset(PLAYLIST_LEFT.dp, PLAYLIST_TOP.dp)
+                        .size((w - PLAYLIST_LEFT - PLAYLIST_RIGHT).dp, filterHeight.dp),
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    PlaylistFilter.entries.forEach { filter ->
+                        Text(
+                            text = filter.name,
+                            color = if (playlistFilter == filter) skin.LedGreenBright else skin.LabelMuted,
+                            fontSize = 7.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            fontFamily = FontFamily.Monospace,
+                            modifier = Modifier
+                                .clickable { onFilterChange(filter) }
+                                .padding(horizontal = 3.dp, vertical = 2.dp)
+                        )
+                    }
+                }
+            }
+
             // Track list inside the rails
             Box(
                 modifier = Modifier
-                    .offset(PLAYLIST_LEFT.dp, PLAYLIST_TOP.dp)
+                    .offset(PLAYLIST_LEFT.dp, listTop.dp)
                     .size((w - PLAYLIST_LEFT - PLAYLIST_RIGHT).dp, listHeight.dp)
             ) {
-                if (tracks.isEmpty()) {
+                if (displayedTracks.isEmpty()) {
                     Column(
                         modifier = Modifier.fillMaxSize().padding(16.dp),
                         verticalArrangement = Arrangement.Center,
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Text(
-                            text = "NO TRACKS IN PLAYLIST",
+                            text = if (tracks.isEmpty()) "NO TRACKS IN PLAYLIST" else "NO MATCHING TRACKS",
                             color = skin.PlaylistTrackGreen,
                             fontSize = 11.sp,
                             fontWeight = FontWeight.Bold,
@@ -172,8 +218,11 @@ fun ClassicPlaylistDeck(
                     }
                 } else {
                     LazyColumn(state = listState, modifier = Modifier.fillMaxSize()) {
-                        itemsIndexed(items = tracks, key = { _, track -> track.id }) { index, track ->
-                            val isCurrent = index == currentTrackIndex
+                        itemsIndexed(
+                            items = displayedTracks,
+                            key = { _, pair -> pair.second.id }
+                        ) { _, (originalIndex, track) ->
+                            val isCurrent = originalIndex == currentTrackIndex
                             val isSelected = track.id in selectedIds
                             Row(
                                 modifier = Modifier
@@ -182,15 +231,15 @@ fun ClassicPlaylistDeck(
                                         if (isSelected) skin.PlaylistSelectedBg else skin.PlaylistBg
                                     )
                                     .combinedClickable(
-                                        onClick = { onTrackClick(index, track) },
-                                        onDoubleClick = { onTrackDoubleClick(index, track) },
+                                        onClick = { onTrackClick(originalIndex, track) },
+                                        onDoubleClick = { onTrackDoubleClick(originalIndex, track) },
                                         onLongClick = { onTrackLongClick(track) }
                                     )
                                     .padding(horizontal = 4.dp, vertical = 1.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "${index + 1}. ${track.displayLabel}",
+                                    text = "${originalIndex + 1}. ${track.displayLabel}",
                                     color = if (isCurrent) skin.PlaylistCurrentWhite else skin.PlaylistTrackGreen,
                                     fontSize = 9.5.sp,
                                     fontWeight = if (isCurrent) FontWeight.Bold else FontWeight.Normal,
@@ -199,6 +248,18 @@ fun ClassicPlaylistDeck(
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f)
                                 )
+                                Text(
+                                    text = "[${track.sourceType.name}]",
+                                    color = when (track.sourceType) {
+                                        SourceType.LOCAL -> skin.LabelMuted
+                                        SourceType.RADIO -> skin.LedGreen
+                                        SourceType.PODCAST -> skin.LedAmber
+                                    },
+                                    fontSize = 7.sp,
+                                    fontWeight = FontWeight.Bold,
+                                    fontFamily = FontFamily.Monospace
+                                )
+                                Spacer(Modifier.width(5.dp))
                                 Text(
                                     text = track.formattedDuration,
                                     color = if (isCurrent) skin.PlaylistCurrentWhite else skin.PlaylistTrackGreen,
@@ -261,6 +322,7 @@ fun ClassicPlaylistDeck(
                 ClassicMenuItem("ADD AUDIO FILES...") { showAddMenu = false; onAddFiles() }
                 ClassicMenuItem("SCAN ALL DEVICE MUSIC") { showAddMenu = false; onScanDeviceMusic() }
                 ClassicMenuItem("ADD STREAM URL…") { showAddMenu = false; onAddStream() }
+                ClassicMenuItem("ADD PODCAST RSS…") { showAddMenu = false; onAddPodcast() }
             }
             PlaylistMenuButton(
                 x = 43f, y = h - 30f,
@@ -296,6 +358,7 @@ fun ClassicPlaylistDeck(
                 onDismiss = { showMiscMenu = false }
             ) {
                 ClassicMenuItem("FILE INFO (TAGS)") { showMiscMenu = false; onShowTrackInfo() }
+                ClassicMenuItem("REFRESH PODCASTS") { showMiscMenu = false; onRefreshPodcasts() }
                 ClassicMenuItem("MOVE SELECTED UP") { showMiscMenu = false; onMoveSelectedUp() }
                 ClassicMenuItem("MOVE SELECTED DOWN") { showMiscMenu = false; onMoveSelectedDown() }
                 ClassicMenuItem("SORT BY TITLE") { showMiscMenu = false; onSort(PlaylistSortMode.TITLE) }
@@ -336,7 +399,7 @@ fun ClassicPlaylistDeck(
                     .pointerInput(tracks.size, listHeight) {
                         detectDragGestures { change, _ ->
                             val fraction = (change.position.y / size.height.toFloat()).coerceIn(0f, 1f)
-                            val target = (fraction * (tracks.size - 1).coerceAtLeast(0)).toInt()
+                            val target = (fraction * (displayedTracks.size - 1).coerceAtLeast(0)).toInt()
                             scope.launch { listState.scrollToItem(target) }
                         }
                     }

@@ -72,6 +72,8 @@ Default rendering is pixel-identical to Phase 3–5 because `SkinPalette()` defa
 
 **S2 — radio polish** (implemented): lightweight ICY/Shoutcast metadata reader (separate connection, first metadata block only) feeds now-playing into the token and authentic marquees. Added the persisted **Wi-Fi only** setting (About + Add Stream dialog) enforced before playing streams, plus BUFFERING / STREAM ERROR / TAP TO RETRY states in the token live strip and the authentic `text.bmp` seek groove. Retry rebuilds the queue item so ExoPlayer leaves its error state. Verified on the emulator: ICY title in the marquee, Wi-Fi-off buffering then error, Wi-Fi-only play rejection message, and recovery after reconnecting. Station artwork is deferred — progressive radio streams do not expose artwork URLs.
 
+**S3 — podcasts** (implemented): RSS 2.0 + iTunes parser (`PodcastFeedParser`) with HTTPS enclosure filtering, lenient date/duration parsing, HTML stripping and XXE hardening; Room v3 adds podcast feed metadata plus `sourceType`/`parentId`/`publishedAt` on queue rows. New Add Podcast dialog, podcast feed storage with ETag/Last-Modified, on-demand **MISC → REFRESH PODCASTS**, and mixed-playlist source filters (`ALL/LOCAL/RADIO/PODCASTS`) with LOCAL/RADIO/PODCAST badges. Token rows show Coil-loaded episode artwork; authentic `.wsz` rows stay text-only with the pledit 9-patch untouched. Verified with the NPR Planet Money feed: 45+ episodes imported, artwork loaded, podcast playback/seek, filters, refresh and persistence across restart. Played/unplayed state and episode downloads are scheduled for S4.
+
 ---
 
 ## Build & Sideload Instructions

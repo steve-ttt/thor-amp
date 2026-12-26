@@ -2,6 +2,10 @@ package com.thoramp.data
 
 import java.util.UUID
 
+enum class SourceType { LOCAL, RADIO, PODCAST }
+
+enum class PlaylistFilter { ALL, LOCAL, RADIO, PODCASTS }
+
 data class Track(
     val id: String = UUID.randomUUID().toString(),
     val uri: String,
@@ -16,7 +20,10 @@ data class Track(
     val mimeType: String = "",
     val folderName: String = "",
     val isStream: Boolean = false,
-    val artworkUrl: String = ""
+    val artworkUrl: String = "",
+    val sourceType: SourceType = SourceType.LOCAL,
+    val parentId: String = "",
+    val publishedAt: Long = 0L
 ) {
     val displayLabel: String
         get() = when {

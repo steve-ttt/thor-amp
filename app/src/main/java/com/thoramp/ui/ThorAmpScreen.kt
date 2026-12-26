@@ -20,6 +20,7 @@ import com.thoramp.ui.skin.SkinsDialog
 import com.thoramp.ui.skin.rememberWszAtlases
 import com.thoramp.state.ThorViewModel
 import com.thoramp.ui.decks.AboutPrivacyDialog
+import com.thoramp.ui.decks.AddPodcastDialog
 import com.thoramp.ui.decks.AddStreamDialog
 import com.thoramp.ui.decks.EqPresetsDialog
 import com.thoramp.ui.decks.EqualizerDeck
@@ -128,6 +129,10 @@ fun ThorAmpScreen(
                         onAddFolder = onPickFolder,
                         onAddFiles = onPickFiles,
                         onAddStream = { viewModel.setShowAddStreamDialog(true) },
+                        onAddPodcast = { viewModel.setShowAddPodcastDialog(true) },
+                        onRefreshPodcasts = viewModel::refreshPodcastFeeds,
+                        playlistFilter = ui.playlistFilter,
+                        onFilterChange = viewModel::setPlaylistFilter,
                         onScanDeviceMusic = onScanDeviceMusic,
                         onRemoveSelected = viewModel::removeSelected,
                         onCropSelected = viewModel::cropSelected,
@@ -214,6 +219,10 @@ fun ThorAmpScreen(
                         onAddFolder = onPickFolder,
                         onAddFiles = onPickFiles,
                         onAddStream = { viewModel.setShowAddStreamDialog(true) },
+                        onAddPodcast = { viewModel.setShowAddPodcastDialog(true) },
+                        onRefreshPodcasts = viewModel::refreshPodcastFeeds,
+                        playlistFilter = ui.playlistFilter,
+                        onFilterChange = viewModel::setPlaylistFilter,
                         onScanDeviceMusic = onScanDeviceMusic,
                         onRemoveSelected = viewModel::removeSelected,
                         onCropSelected = viewModel::cropSelected,
@@ -286,6 +295,15 @@ fun ThorAmpScreen(
             onToggleWifiOnly = viewModel::setWifiOnlyStreams,
             onAdd = viewModel::addStream,
             onDismiss = { viewModel.setShowAddStreamDialog(false) }
+        )
+    }
+
+    if (ui.showAddPodcastDialog) {
+        AddPodcastDialog(
+            isImporting = ui.isImportingPodcast,
+            error = ui.podcastError,
+            onAdd = viewModel::addPodcastFeed,
+            onDismiss = { viewModel.setShowAddPodcastDialog(false) }
         )
     }
 
