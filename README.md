@@ -29,7 +29,7 @@
   - Browse folders recursively via Android's **Storage Access Framework (SAF)** (internal storage, microSD, USB-OTG drives) without broad storage permissions, open individual files (`ACTION_VIEW` / `ACTION_OPEN_DOCUMENT`), or run an optional one-tap MediaStore library scan.
   - Supported formats: `MP3`, `FLAC`, `WAV`, `OGG`, `OGA`, `OPUS`, `M4A`, `AAC`, `ALAC`, `MP4`, `MKA`, `WEBM`.
   - Automatic filename metadata fallback (e.g., `01 - Artist - Title.flac`) for untagged tracks.
-- **Internet Radio (v1.2)**: Add an HTTPS stream URL (PLS, M3U, M3U8/HLS or direct audio) from **ADD → ADD STREAM URL**. Live streams show `LIVE`, disable seeking, and use the same background Media3 session. No background network activity.
+- **Internet Radio (v1.2)**: Add an HTTPS stream URL (PLS, M3U, M3U8/HLS or direct audio) from **ADD → ADD STREAM URL**. Live streams show `LIVE`, disable seeking, display ICY/Shoutcast now-playing in the marquee, and expose BUFFERING / ERROR / RETRY states. Optional **Wi-Fi only** streaming lives in About and the Add Stream dialog. No background network activity.
 - **Background Playback**: Powered by AndroidX Media3 `MediaSessionService` (`ThorPlaybackService`) with media notification and lockscreen controls.
 
 ---

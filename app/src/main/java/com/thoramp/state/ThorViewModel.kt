@@ -2,12 +2,15 @@ package com.thoramp.state
 
 import android.app.Application
 import android.content.ComponentName
+import android.net.ConnectivityManager
+import android.net.NetworkCapabilities
 import android.net.Uri
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import androidx.core.net.toUri
 import androidx.media3.common.MediaItem
 import androidx.media3.common.MediaMetadata
+import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.session.MediaController
 import androidx.media3.session.SessionToken
@@ -25,6 +28,7 @@ import com.thoramp.data.RepeatMode
 import com.thoramp.data.ThorDatabase
 import com.thoramp.data.Track
 import com.thoramp.data.VisualizerMode
+import com.thoramp.data.stream.IcyMetadataReader
 import com.thoramp.data.stream.StreamResolver
 import com.thoramp.data.skin.SkinRepository
 import com.thoramp.ui.decks.MainDeckState
@@ -32,6 +36,7 @@ import com.thoramp.ui.decks.PlaylistSortMode
 import com.thoramp.ui.skin.BuiltInSkins
 import com.thoramp.ui.skin.ThorSkin
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
@@ -72,7 +77,11 @@ data class ThorUiState(
     val isImportingSkin: Boolean = false,
     val showAddStreamDialog: Boolean = false,
     val isResolvingStream: Boolean = false,
-    val streamError: String? = null
+    val streamError: String? = null,
+    val nowPlaying: String = "",
+    val isBuffering: Boolean = false,
+    val playbackError: String? = null,
+    val wifiOnlyStreams: Boolean = false
 ) {
     val currentTrack: Track?
         get() = tracks.getOrNull(currentTrackIndex)
@@ -96,7 +105,11 @@ data class ThorUiState(
         singleTapToPlay = singleTapToPlay,
         visualizerMode = visualizerMode,
         streamInfo = streamInfo,
-        isLive = currentTrack?.isStream == true
+        isLive = currentTrack?.isStream == true,
+        nowPlaying = nowPlaying,
+        isBuffering = isBuffering,
+        playbackError = playbackError,
+        wifiOnlyStreams = wifiOnlyStreams
     )
 }
 
@@ -132,14 +145,34 @@ class ThorViewModel(application: Application) : AndroidViewModel(application) {
 
     private var controller: MediaController? = null
     private var lastSavedPosTick = 0L
+    private var icyJob: Job? = null
+    private var icyTrackId: String? = null
 
     private val playerListener = object : Player.Listener {
         override fun onIsPlayingChanged(isPlaying: Boolean) {
+            if (isPlaying) {
+                _uiState.update { it.copy(playbackError = null, isBuffering = false) }
+            }
             syncFromPlayer()
         }
 
         override fun onPlaybackStateChanged(playbackState: Int) {
+            _uiState.update {
+                it.copy(
+                    isBuffering = playbackState == Player.STATE_BUFFERING,
+                    playbackError = if (playbackState == Player.STATE_READY) null else it.playbackError
+                )
+            }
             syncFromPlayer()
+        }
+
+        override fun onPlayerError(error: PlaybackException) {
+            _uiState.update {
+                it.copy(
+                    isBuffering = false,
+                    playbackError = error.message?.take(140) ?: "Playback error"
+                )
+            }
         }
 
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
@@ -165,7 +198,28 @@ class ThorViewModel(application: Application) : AndroidViewModel(application) {
 
     private suspend fun restoreOfflineState() {
         val saved = prefs.loadOnce()
-        val savedTracks = withContext(Dispatchers.IO) { dao.getQueueOnce().map { it.toTrack() } }
+        val loadedTracks = withContext(Dispatchers.IO) { dao.getQueueOnce().map { it.toTrack() } }
+        val repaired = loadedTracks.map { track ->
+            if (!track.isStream && track.uri.startsWith("https://", ignoreCase = true)) {
+                track.copy(
+                    isStream = true,
+                    folderName = "Radio",
+                    mimeType = if (track.mimeType.isBlank() &&
+                        track.uri.substringBefore('?').endsWith(".m3u8", ignoreCase = true)
+                    ) {
+                        "application/x-mpegURL"
+                    } else {
+                        track.mimeType
+                    }
+                )
+            } else {
+                track
+            }
+        }
+        if (repaired != loadedTracks) {
+            withContext(Dispatchers.IO) { dao.replaceQueue(repaired) }
+        }
+        val savedTracks = repaired
 
         ThorDspBus.setEqState(saved.eqState)
         val installedSkins = skinRepository.loadInstalled()
@@ -192,7 +246,8 @@ class ThorViewModel(application: Application) : AndroidViewModel(application) {
                 showRemainingTime = saved.showRemainingTime,
                 keepScreenOn = saved.keepScreenOn,
                 singleTapToPlay = saved.singleTapToPlay,
-                visualizerMode = saved.visualizerMode
+                visualizerMode = saved.visualizerMode,
+                wifiOnlyStreams = saved.wifiOnlyStreams
             )
         }
     }
@@ -273,10 +328,52 @@ class ThorViewModel(application: Application) : AndroidViewModel(application) {
                 positionMs = pos,
                 durationMs = dur,
                 shuffleEnabled = c.shuffleModeEnabled,
-                repeatMode = fromExoRepeat(c.repeatMode)
+                repeatMode = fromExoRepeat(c.repeatMode),
+                nowPlaying = if (state.tracks.getOrNull(idx)?.isStream == true) {
+                    state.nowPlaying
+                } else {
+                    ""
+                }
             )
         }
+        updateIcyPolling()
     }
+
+    private fun updateIcyPolling() {
+        val state = _uiState.value
+        val track = state.currentTrack
+        if (!state.isPlaying || track?.isStream != true) {
+            icyJob?.cancel()
+            icyJob = null
+            icyTrackId = null
+            return
+        }
+        if (icyJob?.isActive == true && icyTrackId == track.id) return
+        icyJob?.cancel()
+        icyTrackId = track.id
+        icyJob = viewModelScope.launch {
+            while (isActive) {
+                val title = IcyMetadataReader.fetchTitle(track.uri)
+                if (title != null) {
+                    _uiState.update {
+                        if (it.currentTrack?.id == track.id) it.copy(nowPlaying = title) else it
+                    }
+                }
+                delay(30_000)
+            }
+        }
+    }
+
+    private fun isOnWifiOrEthernet(): Boolean {
+        val manager = appContext.getSystemService(ConnectivityManager::class.java) ?: return true
+        val network = manager.activeNetwork ?: return false
+        val capabilities = manager.getNetworkCapabilities(network) ?: return false
+        return capabilities.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) ||
+            capabilities.hasTransport(NetworkCapabilities.TRANSPORT_ETHERNET)
+    }
+
+    private fun streamAllowed(): Boolean =
+        !_uiState.value.wifiOnlyStreams || isOnWifiOrEthernet()
 
     // --- Transport Controls ---
 
@@ -285,6 +382,10 @@ class ThorViewModel(application: Application) : AndroidViewModel(application) {
         val state = _uiState.value
         if (state.tracks.isEmpty()) {
             flashStatus("Playlist empty — tap ADD or EJECT to load music")
+            return
+        }
+        if (state.currentTrack?.isStream == true && !streamAllowed()) {
+            flashStatus("Wi-Fi only is ON — connect to Wi-Fi or change it in About")
             return
         }
         if (c.mediaItemCount == 0) {
@@ -850,6 +951,29 @@ class ThorViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.update { it.copy(showAddStreamDialog = show, streamError = null) }
     }
 
+    fun setWifiOnlyStreams(enabled: Boolean) {
+        _uiState.update { it.copy(wifiOnlyStreams = enabled) }
+        viewModelScope.launch { prefs.saveWifiOnlyStreams(enabled) }
+        flashStatus(if (enabled) "Streams: Wi-Fi only ON" else "Streams: mobile data allowed")
+    }
+
+    fun retryStream() {
+        val c = controller ?: return
+        if (!streamAllowed()) {
+            flashStatus("Wi-Fi only is ON — connect to Wi-Fi or change it in About")
+            return
+        }
+        val state = _uiState.value
+        val index = state.currentTrackIndex
+        if (index !in state.tracks.indices) return
+        _uiState.update { it.copy(playbackError = null, isBuffering = true) }
+        // Rebuild the queue entry so ExoPlayer leaves its error state cleanly.
+        c.stop()
+        c.setMediaItems(state.tracks.map { it.toMediaItem() }, index, 0L)
+        c.prepare()
+        c.play()
+    }
+
     fun addStream(url: String, autoPlay: Boolean = true) {
         if (_uiState.value.isResolvingStream) return
         viewModelScope.launch {
@@ -869,9 +993,18 @@ class ThorViewModel(application: Application) : AndroidViewModel(application) {
                     )
                     val startIndex = _uiState.value.tracks.size
                     appendTracks(listOf(track))
-                    if (autoPlay) playTrackAt(startIndex)
+                    val allowPlay = streamAllowed()
+                    if (autoPlay && allowPlay) {
+                        playTrackAt(startIndex)
+                    }
                     _uiState.update { it.copy(showAddStreamDialog = false) }
-                    flashStatus("Added stream: ${stream.title}")
+                    flashStatus(
+                        if (autoPlay && !allowPlay) {
+                            "Station saved — Wi-Fi only is ON"
+                        } else {
+                            "Added stream: ${stream.title}"
+                        }
+                    )
                 }
                 .onFailure { error ->
                     _uiState.update {
@@ -969,6 +1102,7 @@ class ThorViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     override fun onCleared() {
+        icyJob?.cancel()
         saveCurrentPositionAsync()
         controller?.removeListener(playerListener)
         controller?.release()

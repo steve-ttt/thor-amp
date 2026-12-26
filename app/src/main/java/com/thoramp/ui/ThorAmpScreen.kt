@@ -95,6 +95,7 @@ fun ThorAmpScreen(
                         onSeekFinish = viewModel::seekToFraction,
                         onOpenTrackInfo = viewModel::openTrackInfo,
                         onOpenAbout = { viewModel.setShowAboutDialog(true) },
+                        onRetryStream = viewModel::retryStream,
                         atlases = atlases
                     )
 
@@ -181,6 +182,7 @@ fun ThorAmpScreen(
                     onSeekFinish = viewModel::seekToFraction,
                     onOpenTrackInfo = viewModel::openTrackInfo,
                     onOpenAbout = { viewModel.setShowAboutDialog(true) },
+                    onRetryStream = viewModel::retryStream,
                     atlases = atlases
                 )
 
@@ -266,6 +268,8 @@ fun ThorAmpScreen(
             keepScreenOn = ui.keepScreenOn,
             onToggleSingleTap = viewModel::toggleSingleTapToPlay,
             onToggleKeepScreenOn = viewModel::toggleKeepScreenOn,
+            wifiOnlyStreams = ui.wifiOnlyStreams,
+            onToggleWifiOnly = viewModel::setWifiOnlyStreams,
             onOpenSkins = {
                 viewModel.setShowAboutDialog(false)
                 viewModel.setShowSkinsDialog(true)
@@ -278,6 +282,8 @@ fun ThorAmpScreen(
         AddStreamDialog(
             isResolving = ui.isResolvingStream,
             error = ui.streamError,
+            wifiOnly = ui.wifiOnlyStreams,
+            onToggleWifiOnly = viewModel::setWifiOnlyStreams,
             onAdd = viewModel::addStream,
             onDismiss = { viewModel.setShowAddStreamDialog(false) }
         )

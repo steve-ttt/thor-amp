@@ -60,7 +60,11 @@ data class MainDeckState(
     val singleTapToPlay: Boolean = true,
     val visualizerMode: VisualizerMode = VisualizerMode.SPECTRUM,
     val streamInfo: AudioStreamInfo = AudioStreamInfo(),
-    val isLive: Boolean = false
+    val isLive: Boolean = false,
+    val nowPlaying: String = "",
+    val isBuffering: Boolean = false,
+    val playbackError: String? = null,
+    val wifiOnlyStreams: Boolean = false
 )
 
 @Composable
@@ -87,6 +91,7 @@ fun MainDeck(
     onSeekFinish: (Float) -> Unit,
     onOpenTrackInfo: () -> Unit,
     onOpenAbout: () -> Unit,
+    onRetryStream: () -> Unit,
     modifier: Modifier = Modifier,
     atlases: WszAtlases? = null
 ) {
@@ -134,6 +139,7 @@ fun MainDeck(
             onSeekFinish = onSeekFinish,
             onOpenTrackInfo = onOpenTrackInfo,
             onOpenAbout = onOpenAbout,
+            onRetryStream = onRetryStream,
             modifier = modifier
         )
         return
@@ -146,7 +152,10 @@ fun MainDeck(
         } else {
             Track.formatDuration(state.durationMs.takeIf { it > 0L } ?: state.currentTrack.durationMs)
         }
-        "${state.currentTrackIndex + 1}. ${state.currentTrack.displayLabel} ($dur)   ***   "
+        val now = if (state.currentTrack.isStream) {
+            state.nowPlaying.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""
+        } else ""
+        "${state.currentTrackIndex + 1}. ${state.currentTrack.displayLabel}$now ($dur)   ***   "
     } else {
         "THOR-AMP 1.0  ***  100% OFFLINE LOCAL AUDIO  ***  TAP EJECT OR ADD TO LOAD MUSIC   ***   "
     }
@@ -357,7 +366,16 @@ fun MainDeck(
             } else 0f
 
             if (state.isLive) {
-                LiveSeekStrip()
+                LiveSeekStrip(
+                    text = when {
+                        state.playbackError != null -> "STREAM ERROR · TAP TO RETRY"
+                        state.isBuffering -> "BUFFERING…"
+                        else -> "LIVE STREAM · SEEK DISABLED"
+                    },
+                    wifiOnly = state.wifiOnlyStreams,
+                    isError = state.playbackError != null,
+                    onClick = if (state.playbackError != null) onRetryStream else null
+                )
             } else {
                 WinampSeekBar(
                     progress = progress,
@@ -472,24 +490,41 @@ private fun LiveTimeBadge(onToggle: () -> Unit) {
 }
 
 @Composable
-private fun LiveSeekStrip() {
+private fun LiveSeekStrip(
+    text: String,
+    wifiOnly: Boolean,
+    isError: Boolean,
+    onClick: (() -> Unit)?
+) {
     val skin = LocalThorSkin.current.palette
+    val color = when {
+        isError -> skin.LedRed
+        text.startsWith("BUFFERING") -> skin.LedAmber
+        else -> skin.LedGreen
+    }
+    val clickable = if (onClick != null) {
+        Modifier.clickable(onClick = onClick)
+    } else {
+        Modifier
+    }
     Row(
         modifier = Modifier
             .fillMaxWidth()
             .height(18.dp)
             .winampRecessedLcd(bevelWidth = 1.dp)
+            .then(clickable)
             .padding(horizontal = 6.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(5.dp)
     ) {
-        Text("●", color = skin.LedRed, fontSize = 9.sp)
+        Text("●", color = color, fontSize = 9.sp)
         Text(
-            text = "LIVE STREAM · SEEK DISABLED",
-            color = skin.LedGreen,
+            text = if (wifiOnly) "$text · WI-FI ONLY" else text,
+            color = color,
             fontSize = 9.sp,
             fontWeight = FontWeight.Bold,
-            fontFamily = FontFamily.Monospace
+            fontFamily = FontFamily.Monospace,
+            modifier = Modifier.weight(1f)
         )
     }
 }

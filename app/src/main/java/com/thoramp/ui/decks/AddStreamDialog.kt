@@ -23,6 +23,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
+import com.thoramp.ui.components.WinampLedToggleButton
 import com.thoramp.ui.components.WinampTextButton
 import com.thoramp.ui.components.WinampTitleBar
 import com.thoramp.ui.skin.LocalThorSkin
@@ -37,6 +38,8 @@ import com.thoramp.ui.theme.winampRecessedLcd
 fun AddStreamDialog(
     isResolving: Boolean,
     error: String?,
+    wifiOnly: Boolean,
+    onToggleWifiOnly: (Boolean) -> Unit,
     onAdd: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
@@ -105,6 +108,30 @@ fun AddStreamDialog(
                     fontSize = 9.5.sp,
                     fontFamily = FontFamily.Monospace
                 )
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    WinampLedToggleButton(
+                        text = "WI-FI ONLY",
+                        active = wifiOnly,
+                        onClick = { onToggleWifiOnly(!wifiOnly) },
+                        height = 24.dp,
+                        fontSize = 8.5.sp
+                    )
+                    Text(
+                        text = if (wifiOnly) {
+                            "Stations only start on Wi-Fi/Ethernet."
+                        } else {
+                            "Mobile data allowed for streams."
+                        },
+                        color = skin.LabelMuted,
+                        fontSize = 9.sp,
+                        fontFamily = FontFamily.Monospace
+                    )
+                }
 
                 if (isResolving) {
                     Text(

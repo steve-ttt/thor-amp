@@ -70,6 +70,8 @@ Default rendering is pixel-identical to Phase 3–5 because `SkinPalette()` defa
 
 **S1 — internet radio** (implemented): replaced the zero-network policy with a no-telemetry policy (INTERNET + ACCESS_NETWORK_STATE, HTTPS-only network config, updated gates/tests/About audit). Added `StreamResolver` (PLS/M3U/HLS/direct, HTTPS-only, 1 MB cap, relative URLs), `ADD → ADD STREAM URL` dialog, Media3 HLS support, live-track persistence (`isStream` + Room migration), and `LIVE` UI states in the main deck, windowshade and authentic `.wsz` renderer. Unit tests cover PLS/M3U/HLS/HTTPS policy.
 
+**S2 — radio polish** (implemented): lightweight ICY/Shoutcast metadata reader (separate connection, first metadata block only) feeds now-playing into the token and authentic marquees. Added the persisted **Wi-Fi only** setting (About + Add Stream dialog) enforced before playing streams, plus BUFFERING / STREAM ERROR / TAP TO RETRY states in the token live strip and the authentic `text.bmp` seek groove. Retry rebuilds the queue item so ExoPlayer leaves its error state. Verified on the emulator: ICY title in the marquee, Wi-Fi-off buffering then error, Wi-Fi-only play rejection message, and recovery after reconnecting. Station artwork is deferred — progressive radio streams do not expose artwork URLs.
+
 ---
 
 ## Build & Sideload Instructions

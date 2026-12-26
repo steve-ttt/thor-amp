@@ -1,6 +1,6 @@
 # Streaming Radio & Podcasts — Implementation Plan
 
-**Status:** S1 implemented (internet radio). S2–S4 pending.
+**Status:** S1 + S2 implemented (internet radio + polish). S3–S4 pending.
 **Branch:** `feature/streaming-and-podcasts`
 **Base:** `main` @ `61231d7` (v1.1.3, versionCode 5)
 **Mockup:** `docs/mockups/streaming-podcasts-ui.svg` / `.png`
@@ -363,7 +363,7 @@ The authentic `.wsz` renderer must remain pixel-compatible. Streaming/podcast fe
 | Pass | Scope | Exit criteria |
 | :--- | :--- | :--- |
 | **S1 — Foundation + radio** ✅ | No-telemetry policy + HTTPS-only network config; PLS/M3U/M3U8 resolver; ADD STREAM URL dialog; media3 HLS; LIVE UI in token + authentic modes; `isStream` persistence + Room migration; tests | Real PLS URL plays; live state correct; privacy tests/gates updated |
-| **S2 — Radio polish** | ICY now-playing, station art, favorites, Wi-Fi-only, buffering/network UX, notification metadata | Now-playing marquee works; Wi-Fi-only enforced |
+| **S2 — Radio polish** ✅ | ICY now-playing via a lightweight metadata reader; Wi-Fi-only setting (About + Add Stream) with connectivity enforcement; BUFFERING/ERROR/RETRY states in token + authentic renderers; station artwork deferred (streams expose no artwork URL) | Now-playing marquee works; Wi-Fi-only blocks cellular; retry rebuilds the media item |
 | **S3 — Podcasts** | RSS model/parser, add-feed UI, episode list + filter, on-demand refresh, artwork, Room migration | Feed imports episodes; refresh updates; playback works |
 | **S4 — Downloads + ship** | Episode downloads/offline, optional auto-refresh, full tests, docs, release | Download → airplane mode playback; release gates pass |
 
