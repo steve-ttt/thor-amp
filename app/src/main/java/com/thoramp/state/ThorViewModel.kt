@@ -216,23 +216,26 @@ class ThorViewModel(application: Application) : AndroidViewModel(application) {
                 val c = controller
                 if (c != null && c.mediaItemCount > 0) {
                     val pos = c.currentPosition.coerceAtLeast(0L)
-                    val dur = c.duration.takeIf { it > 0L }
-                        ?: _uiState.value.currentTrack?.durationMs
-                        ?: 0L
                     val idx = c.currentMediaItemIndex
-                    _uiState.update {
-                        it.copy(
-                            positionMs = pos,
-                            durationMs = dur,
-                            currentTrackIndex = if (idx in it.tracks.indices) idx else it.currentTrackIndex,
-                            isPlaying = c.isPlaying,
-                            isPaused = !c.isPlaying && c.playbackState == Player.STATE_READY && pos > 0L
-                        )
-                    }
                     val now = System.currentTimeMillis()
                     if (c.isPlaying && now - lastSavedPosTick > 4000L) {
                         lastSavedPosTick = now
                         prefs.savePosition(idx, pos)
+                    }
+                    // Avoid waking Compose/recomposition with UI-only position updates in background.
+                    if (ThorDspBus.uiActive.value) {
+                        val dur = c.duration.takeIf { it > 0L }
+                            ?: _uiState.value.currentTrack?.durationMs
+                            ?: 0L
+                        _uiState.update {
+                            it.copy(
+                                positionMs = pos,
+                                durationMs = dur,
+                                currentTrackIndex = if (idx in it.tracks.indices) idx else it.currentTrackIndex,
+                                isPlaying = c.isPlaying,
+                                isPaused = !c.isPlaying && c.playbackState == Player.STATE_READY && pos > 0L
+                            )
+                        }
                     }
                 }
                 delay(250L)

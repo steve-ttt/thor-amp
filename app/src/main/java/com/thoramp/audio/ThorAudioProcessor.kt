@@ -16,22 +16,22 @@ import kotlin.math.tanh
  *  2. Classic Winamp 10-band Graphic Equalizer (60Hz .. 16KHz Biquad Peaking Bank)
  *  3. Stereo Balance (-1.0 Left .. +1.0 Right)
  *  4. Warm soft-clipping limiter above 0.90 FS
- *  5. Zero-permission 60fps FFT & Oscilloscope PCM tap
+ *  5. Zero-permission lock-free PCM tap for the background FFT & oscilloscope pump
  */
 @OptIn(UnstableApi::class)
 class ThorAudioProcessor : BaseAudioProcessor() {
 
     private val filters = Array(EqPreset.BAND_COUNT) { BiquadFilter() }
-    private val fftAnalyzer = FftAnalyzer()
-    private val monoRing = FloatArray(fftAnalyzer.fftSize)
-    private var ringPos = 0
-    private var lastPublishNs = 0L
+
+    /** Lock-free PCM tap consumed by the background visualizer pump, never analyzed here. */
+    val visualizerTap = VisualizerTap()
 
     @Volatile private var eqEnabled = true
     @Volatile private var preampGainLinear = 1.0f
     @Volatile private var leftBalanceGain = 1.0f
     @Volatile private var rightBalanceGain = 1.0f
     @Volatile private var configuredSampleRate = 44100
+    val outputSampleRate: Int get() = configuredSampleRate
     @Volatile private var pendingBandGains = FloatArray(EqPreset.BAND_COUNT)
     @Volatile private var filtersDirty = true
 
@@ -95,6 +95,7 @@ class ThorAudioProcessor : BaseAudioProcessor() {
         val preamp = if (applyEq) preampGainLinear else 1f
         val lGain = leftBalanceGain
         val rGain = rightBalanceGain
+        val captureVisualizer = visualizerTap.isEnabled
 
         if (isFloat) {
             val frameCount = remaining / (4 * channels)
@@ -113,7 +114,7 @@ class ThorAudioProcessor : BaseAudioProcessor() {
                     out.putFloat(s)
                     monoSum += s
                 }
-                pushMonoSample(monoSum / channels)
+                if (captureVisualizer) visualizerTap.push(monoSum / channels)
             }
         } else {
             // 16-bit PCM little-endian
@@ -134,7 +135,7 @@ class ThorAudioProcessor : BaseAudioProcessor() {
                     out.putShort(outInt.toShort())
                     monoSum += s
                 }
-                pushMonoSample(monoSum / channels)
+                if (captureVisualizer) visualizerTap.push(monoSum / channels)
             }
         }
 
@@ -158,29 +159,13 @@ class ThorAudioProcessor : BaseAudioProcessor() {
         return sign * (0.90f + 0.10f * tanh(((ax - 0.90f) * 5.0)).toFloat())
     }
 
-    private fun pushMonoSample(sample: Float) {
-        monoRing[ringPos++] = sample
-        if (ringPos >= monoRing.size) {
-            ringPos = 0
-            val now = System.nanoTime()
-            // Cap visualizer updates to ~60 Hz
-            if (now - lastPublishNs >= 16_000_000L) {
-                lastPublishNs = now
-                val snapshot = fftAnalyzer.analyze(monoRing, configuredSampleRate)
-                ThorDspBus.publishVisualizer(snapshot)
-            }
-        }
-    }
-
     override fun onFlush() {
         for (f in filters) f.reset()
-        ringPos = 0
+        visualizerTap.reset()
     }
 
     override fun onReset() {
         for (f in filters) f.reset()
-        fftAnalyzer.reset()
-        ringPos = 0
-        ThorDspBus.clearVisualizer()
+        visualizerTap.reset()
     }
 }

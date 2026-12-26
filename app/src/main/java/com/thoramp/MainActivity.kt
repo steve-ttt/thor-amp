@@ -16,9 +16,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.thoramp.audio.ThorDspBus
 import com.thoramp.state.ThorViewModel
 import com.thoramp.ui.ThorAmpScreen
 import com.thoramp.ui.skin.LocalThorSkin
@@ -101,8 +102,8 @@ class MainActivity : ComponentActivity() {
         handleIncomingAudioIntent(intent)
 
         setContent {
-            val ui by viewModel.uiState.collectAsState()
-            val activeSkin by viewModel.activeSkin.collectAsState()
+            val ui by viewModel.uiState.collectAsStateWithLifecycle()
+            val activeSkin by viewModel.activeSkin.collectAsStateWithLifecycle()
             LaunchedEffect(ui.keepScreenOn) {
                 if (ui.keepScreenOn) {
                     window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
@@ -146,6 +147,16 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
+    }
+
+    override fun onStart() {
+        super.onStart()
+        ThorDspBus.setUiActive(true)
+    }
+
+    override fun onStop() {
+        ThorDspBus.setUiActive(false)
+        super.onStop()
     }
 
     private fun requestNotificationPermissionIfNeeded() {

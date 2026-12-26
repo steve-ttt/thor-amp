@@ -11,10 +11,10 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.thoramp.ui.skin.LocalThorSkin
 import com.thoramp.ui.skin.SkinsDialog
 import com.thoramp.ui.skin.rememberWszAtlases
@@ -42,13 +42,13 @@ fun ThorAmpScreen(
     onImportSkin: () -> Unit
 ) {
     val skin = LocalThorSkin.current.palette
-    val ui by viewModel.uiState.collectAsState()
-    val eq by viewModel.eqState.collectAsState()
-    val visualizer by viewModel.visualizer.collectAsState()
-    val streamInfo by viewModel.streamInfo.collectAsState()
-    val customPresets by viewModel.customPresets.collectAsState()
-    val skins by viewModel.skins.collectAsState()
-    val activeSkin by viewModel.activeSkin.collectAsState()
+    val ui by viewModel.uiState.collectAsStateWithLifecycle()
+    val eq by viewModel.eqState.collectAsStateWithLifecycle()
+    val visualizer by viewModel.visualizer.collectAsStateWithLifecycle()
+    val streamInfo by viewModel.streamInfo.collectAsStateWithLifecycle()
+    val customPresets by viewModel.customPresets.collectAsStateWithLifecycle()
+    val skins by viewModel.skins.collectAsStateWithLifecycle()
+    val activeSkin by viewModel.activeSkin.collectAsStateWithLifecycle()
     val atlases = rememberWszAtlases(activeSkin)
 
     val mainDeckState = ui.toMainDeckState(eq, streamInfo)

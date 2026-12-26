@@ -14,11 +14,22 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.analytics.AnalyticsListener
 import androidx.media3.exoplayer.audio.AudioSink
 import androidx.media3.exoplayer.audio.DefaultAudioSink
+import androidx.media3.exoplayer.audio.DefaultAudioTrackBufferSizeProvider
 import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import com.thoramp.MainActivity
 import com.thoramp.R
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
 
 /**
  * Strictly offline background playback service powered by Media3 ExoPlayer
@@ -30,11 +41,15 @@ class ThorPlaybackService : MediaSessionService() {
     private var mediaSession: MediaSession? = null
     private lateinit var player: ExoPlayer
     private lateinit var audioProcessor: ThorAudioProcessor
+    private lateinit var visualizerPump: VisualizerPump
+    private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private val visualizerActive = MutableStateFlow(false)
 
     override fun onCreate() {
         super.onCreate()
 
         audioProcessor = ThorAudioProcessor()
+        visualizerPump = VisualizerPump(audioProcessor.visualizerTap)
 
         val renderersFactory = object : DefaultRenderersFactory(this) {
             override fun buildAudioSink(
@@ -42,10 +57,17 @@ class ThorPlaybackService : MediaSessionService() {
                 enableFloatOutput: Boolean,
                 enableAudioTrackPlaybackParams: Boolean
             ): AudioSink {
+                // Generous PCM buffer rides out CPU/scheduler spikes when heavy apps launch
+                // in the background, preventing AudioTrack underruns and audible dropouts.
+                val bufferSizeProvider = DefaultAudioTrackBufferSizeProvider.Builder()
+                    .setMinPcmBufferDurationUs(PCM_BUFFER_MIN_US)
+                    .setMaxPcmBufferDurationUs(PCM_BUFFER_MAX_US)
+                    .build()
                 return DefaultAudioSink.Builder(context)
                     .setEnableFloatOutput(enableFloatOutput)
                     .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
                     .setAudioProcessors(arrayOf(audioProcessor))
+                    .setAudioTrackBufferSizeProvider(bufferSizeProvider)
                     .build()
             }
         }.setExtensionRendererMode(DefaultRenderersFactory.EXTENSION_RENDERER_MODE_PREFER)
@@ -90,6 +112,7 @@ class ThorPlaybackService : MediaSessionService() {
 
         player.addListener(object : Player.Listener {
             override fun onIsPlayingChanged(isPlaying: Boolean) {
+                updateVisualizerActive()
                 if (!isPlaying) {
                     ThorDspBus.clearVisualizer()
                 }
@@ -113,6 +136,41 @@ class ThorPlaybackService : MediaSessionService() {
             .build()
         notificationProvider.setSmallIcon(R.drawable.ic_thor_notification)
         setMediaNotificationProvider(notificationProvider)
+
+        serviceScope.launch(Dispatchers.Main.immediate) {
+            ThorDspBus.uiActive.collect { updateVisualizerActive() }
+        }
+        startVisualizerLoop()
+    }
+
+    /**
+     * Only capture/analyze FFT data while audio is playing AND the UI is visible.
+     * When backgrounded, the audio thread performs zero visualizer work and the UI
+     * isn't woken by spectrum updates.
+     */
+    private fun updateVisualizerActive() {
+        if (!::player.isInitialized) return
+        val active = player.isPlaying && ThorDspBus.uiActive.value
+        audioProcessor.visualizerTap.isEnabled = active
+        visualizerActive.value = active
+    }
+
+    private fun startVisualizerLoop() {
+        serviceScope.launch {
+            while (isActive) {
+                // Suspend with zero wakeups until playback is active and the UI is visible.
+                visualizerActive.first { it }
+                while (isActive && visualizerActive.value) {
+                    delay(VISUALIZER_FRAME_MS)
+                    if (!visualizerActive.value) break
+                    val snapshot = visualizerPump.analyzeLatest(audioProcessor.outputSampleRate) ?: continue
+                    if (isActive) {
+                        ThorDspBus.publishVisualizer(snapshot)
+                    }
+                }
+                visualizerPump.reset()
+            }
+        }
     }
 
     override fun onGetSession(controllerInfo: MediaSession.ControllerInfo): MediaSession? = mediaSession
@@ -125,6 +183,9 @@ class ThorPlaybackService : MediaSessionService() {
     }
 
     override fun onDestroy() {
+        visualizerActive.value = false
+        audioProcessor.visualizerTap.isEnabled = false
+        serviceScope.cancel()
         ThorDspBus.onEqChangedListener = null
         ThorDspBus.clearVisualizer()
         mediaSession?.run {
@@ -133,5 +194,14 @@ class ThorPlaybackService : MediaSessionService() {
             mediaSession = null
         }
         super.onDestroy()
+    }
+
+    private companion object {
+        // ~3s PCM buffer absorbs Samsung One UI's "Olaf" app-freezer pauses (~1-1.5s)
+        // during app switches / recents without starving AudioTrack.
+        const val PCM_BUFFER_MIN_US = 3_000_000
+        const val PCM_BUFFER_MAX_US = 4_000_000
+
+        const val VISUALIZER_FRAME_MS = 33L
     }
 }
