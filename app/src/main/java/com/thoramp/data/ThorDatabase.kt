@@ -11,6 +11,8 @@ import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.Transaction
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import com.thoramp.audio.EqPreset
 import kotlinx.coroutines.flow.Flow
 
@@ -28,7 +30,9 @@ data class QueueTrackEntity(
     val sampleRateHz: Int,
     val channelCount: Int,
     val mimeType: String,
-    val folderName: String
+    val folderName: String,
+    val isStream: Boolean = false,
+    val artworkUrl: String = ""
 ) {
     fun toTrack(): Track = Track(
         id = id,
@@ -42,7 +46,9 @@ data class QueueTrackEntity(
         sampleRateHz = sampleRateHz,
         channelCount = channelCount,
         mimeType = mimeType,
-        folderName = folderName
+        folderName = folderName,
+        isStream = isStream,
+        artworkUrl = artworkUrl
     )
 
     companion object {
@@ -59,7 +65,9 @@ data class QueueTrackEntity(
             sampleRateHz = track.sampleRateHz,
             channelCount = track.channelCount,
             mimeType = track.mimeType,
-            folderName = track.folderName
+            folderName = track.folderName,
+            isStream = track.isStream,
+            artworkUrl = track.artworkUrl
         )
     }
 }
@@ -116,13 +124,20 @@ interface ThorDao {
 
 @Database(
     entities = [QueueTrackEntity::class, CustomEqPresetEntity::class],
-    version = 1,
+    version = 2,
     exportSchema = false
 )
 abstract class ThorDatabase : RoomDatabase() {
     abstract fun thorDao(): ThorDao
 
     companion object {
+        private val MIGRATION_1_2 = object : Migration(1, 2) {
+            override fun migrate(db: SupportSQLiteDatabase) {
+                db.execSQL("ALTER TABLE queue_tracks ADD COLUMN isStream INTEGER NOT NULL DEFAULT 0")
+                db.execSQL("ALTER TABLE queue_tracks ADD COLUMN artworkUrl TEXT NOT NULL DEFAULT ''")
+            }
+        }
+
         @Volatile
         private var INSTANCE: ThorDatabase? = null
 
@@ -132,7 +147,7 @@ abstract class ThorDatabase : RoomDatabase() {
                     context.applicationContext,
                     ThorDatabase::class.java,
                     "thor_amp.db"
-                ).build().also { INSTANCE = it }
+                ).addMigrations(MIGRATION_1_2).build().also { INSTANCE = it }
             }
         }
     }

@@ -12,8 +12,6 @@ import java.io.File
 class PrivacyManifestTest {
 
     private val forbiddenPermissions = listOf(
-        "android.permission.INTERNET",
-        "android.permission.ACCESS_NETWORK_STATE",
         "android.permission.ACCESS_WIFI_STATE",
         "android.permission.RECORD_AUDIO",
         "com.google.android.gms.permission.AD_ID",
@@ -36,10 +34,21 @@ class PrivacyManifestTest {
     }
 
     @Test
-    fun mergedManifestIfPresentContainsZeroForbiddenPermissions() {
+    fun manifestDeclaresInternetForUserInitiatedStreams() {
+        val manifestFile = locateFile("src/main/AndroidManifest.xml")
+        val lines = manifestFile.readLines()
+        val internet = lines.any { line ->
+            line.contains("android.permission.INTERNET") && !line.contains("tools:node=\"remove\"")
+        }
+        assertTrue("INTERNET must be declared for user-added streams/podcasts", internet)
+    }
+
+    @Test
+    fun mergedManifestIfPresentContainsInternetAndNoForbiddenPermissions() {
         val merged = locateFile("build/intermediates/merged_manifest/debug/processDebugMainManifest/AndroidManifest.xml")
         if (merged.exists()) {
             val content = merged.readText()
+            assertTrue("INTERNET must be present in the merged manifest", content.contains("android.permission.INTERNET"))
             for (perm in forbiddenPermissions) {
                 assertFalse("PRIVACY VIOLATION: '$perm' leaked into merged manifest!", content.contains(perm))
             }

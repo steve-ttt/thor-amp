@@ -90,6 +90,7 @@ dependencies {
     implementation(libs.androidx.datastore.preferences)
 
     implementation(libs.media3.exoplayer)
+    implementation(libs.media3.exoplayer.hls)
     implementation(libs.media3.session)
     implementation(libs.media3.common)
 
@@ -112,12 +113,10 @@ dependencies {
 // Privacy Gate: verify merged manifests NEVER contain network or microphone permissions
 tasks.register("verifyNoForbiddenPermissions") {
     group = "verification"
-    description = "Fails the build if any forbidden network, telemetry, or mic permission appears in merged manifests."
+    description = "Fails the build if any telemetry, location or mic permission appears in merged manifests; verifies INTERNET is declared for user streams."
     dependsOn("processDebugMainManifest")
     doLast {
         val forbidden = listOf(
-            "android.permission.INTERNET",
-            "android.permission.ACCESS_NETWORK_STATE",
             "android.permission.ACCESS_WIFI_STATE",
             "android.permission.RECORD_AUDIO",
             "com.google.android.gms.permission.AD_ID",
@@ -135,18 +134,19 @@ tasks.register("verifyNoForbiddenPermissions") {
         if (violations.isNotEmpty()) {
             throw GradleException("PRIVACY VIOLATION! Forbidden permissions found in merged manifest: $violations")
         }
-        logger.lifecycle("Thor-Amp Privacy Gate PASSED: 0 network/telemetry/mic permissions in merged manifest.")
+        if (!text.contains("android.permission.INTERNET")) {
+            throw GradleException("NETWORK GATE: INTERNET permission is missing from the merged manifest.")
+        }
+        logger.lifecycle("Thor-Amp telemetry gate PASSED: INTERNET present, 0 telemetry/location/mic permissions.")
     }
 }
 
 tasks.register("verifyReleaseNoForbiddenPermissions") {
     group = "verification"
-    description = "Fails the build if any forbidden network, telemetry, or mic permission appears in the release manifest."
+    description = "Fails the build if any telemetry, location or mic permission appears in the release manifest; verifies INTERNET is declared."
     dependsOn("processReleaseMainManifest")
     doLast {
         val forbidden = listOf(
-            "android.permission.INTERNET",
-            "android.permission.ACCESS_NETWORK_STATE",
             "android.permission.ACCESS_WIFI_STATE",
             "android.permission.RECORD_AUDIO",
             "com.google.android.gms.permission.AD_ID",
@@ -164,6 +164,9 @@ tasks.register("verifyReleaseNoForbiddenPermissions") {
         if (violations.isNotEmpty()) {
             throw GradleException("PRIVACY VIOLATION! Forbidden permissions found in release manifest: $violations")
         }
-        logger.lifecycle("Thor-Amp RELEASE Privacy Gate PASSED: 0 network/telemetry/mic permissions.")
+        if (!text.contains("android.permission.INTERNET")) {
+            throw GradleException("NETWORK GATE: INTERNET permission is missing from the merged release manifest.")
+        }
+        logger.lifecycle("Thor-Amp RELEASE telemetry gate PASSED: INTERNET present, 0 telemetry/location/mic permissions.")
     }
 }

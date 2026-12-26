@@ -35,9 +35,10 @@ class ThorAmpInstrumentedTest {
             ctx.packageManager.getPackageInfo(ctx.packageName, PackageManager.GET_PERMISSIONS)
         }
         val perms = info.requestedPermissions?.toSet() ?: emptySet()
-        assertFalse("INTERNET permission must NEVER exist", "android.permission.INTERNET" in perms)
-        assertFalse("ACCESS_NETWORK_STATE must NEVER exist", "android.permission.ACCESS_NETWORK_STATE" in perms)
+        assertTrue("INTERNET is required for user-added streams", "android.permission.INTERNET" in perms)
+        assertFalse("ACCESS_WIFI_STATE must NEVER exist", "android.permission.ACCESS_WIFI_STATE" in perms)
         assertFalse("RECORD_AUDIO must NEVER exist", "android.permission.RECORD_AUDIO" in perms)
+        assertFalse("AD_ID must NEVER exist", "com.google.android.gms.permission.AD_ID" in perms)
     }
 
     @Test

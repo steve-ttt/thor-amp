@@ -59,17 +59,21 @@ fun ClassicShadeDeck(
                 blitSprite(atlases.titlebar, SkinSprites.SHADE_POSITION_BACKGROUND, 226f, 4f, unit)
 
                 if (atlases.text != null) {
-                    if (showMinus) {
-                        drawShadeGlyph(atlases.text, '-', 128f, 4f, unit)
-                    }
-                    val xs = floatArrayOf(134f, 139f, 147f, 152f)
-                    digits.forEachIndexed { index, char ->
-                        val digit = char.digitToIntOrNull()
-                        if (digit != null) drawShadeGlyph(atlases.text, '0' + digit, xs[index], 4f, unit)
+                    if (state.isLive) {
+                        drawShadeText(atlases.text, "LIVE", 134f, 4f, unit)
+                    } else {
+                        if (showMinus) {
+                            drawShadeGlyph(atlases.text, '-', 128f, 4f, unit)
+                        }
+                        val xs = floatArrayOf(134f, 139f, 147f, 152f)
+                        digits.forEachIndexed { index, char ->
+                            val digit = char.digitToIntOrNull()
+                            if (digit != null) drawShadeGlyph(atlases.text, '0' + digit, xs[index], 4f, unit)
+                        }
                     }
                 }
 
-                if (state.durationMs > 0L) {
+                if (!state.isLive && state.durationMs > 0L) {
                     val progress = (state.positionMs.toFloat() / state.durationMs.toFloat()).coerceIn(0f, 1f)
                     blitSprite(
                         atlases.titlebar,
@@ -100,6 +104,20 @@ fun ClassicShadeDeck(
             ClassicTapArea(254f, 3f, 9f, 9f, onToggleWindowShade)
             ClassicTapArea(264f, 3f, 9f, 9f, onOpenAbout)
         }
+    }
+}
+
+private fun DrawScope.drawShadeText(
+    sheet: ImageBitmap,
+    value: String,
+    x: Float,
+    y: Float,
+    unit: Float
+) {
+    var cursor = x
+    value.forEach { char ->
+        drawShadeGlyph(sheet, char, cursor, y, unit)
+        cursor += SkinSprites.GLYPH_WIDTH
     }
 }
 

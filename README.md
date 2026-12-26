@@ -1,6 +1,6 @@
 # Thor-Amp
 
-**Thor-Amp** is a 100% offline, zero-telemetry Android music player inspired by classic Winamp 2.x desktop audio players. Built with Kotlin, Jetpack Compose, and AndroidX Media3, it plays local audio files from internal storage, microSD cards, or USB-OTG drives with zero network permissions and an in-process 10-band DSP equalizer and FFT visualizer.
+**Thor-Amp** is a local-first, zero-telemetry Android music player inspired by classic Winamp 2.x desktop audio players. Built with Kotlin, Jetpack Compose, and AndroidX Media3, it plays local audio files from internal storage, microSD cards or USB-OTG drives, plus optional user-added internet radio streams — no analytics, no ads, no tracking. It includes an in-process 10-band DSP equalizer and FFT visualizer.
 
 ---
 
@@ -29,23 +29,27 @@
   - Browse folders recursively via Android's **Storage Access Framework (SAF)** (internal storage, microSD, USB-OTG drives) without broad storage permissions, open individual files (`ACTION_VIEW` / `ACTION_OPEN_DOCUMENT`), or run an optional one-tap MediaStore library scan.
   - Supported formats: `MP3`, `FLAC`, `WAV`, `OGG`, `OGA`, `OPUS`, `M4A`, `AAC`, `ALAC`, `MP4`, `MKA`, `WEBM`.
   - Automatic filename metadata fallback (e.g., `01 - Artist - Title.flac`) for untagged tracks.
+- **Internet Radio (v1.2)**: Add an HTTPS stream URL (PLS, M3U, M3U8/HLS or direct audio) from **ADD → ADD STREAM URL**. Live streams show `LIVE`, disable seeking, and use the same background Media3 session. No background network activity.
 - **Background Playback**: Powered by AndroidX Media3 `MediaSessionService` (`ThorPlaybackService`) with media notification and lockscreen controls.
 
 ---
 
-## Zero-Internet & Zero-Telemetry Guarantee
+## No-Telemetry Guarantee
 
-Thor-Amp is designed to be verifiably offline:
+Thor-Amp contains no analytics, ads, trackers or background phone-home. Network access is user-controlled:
 
-1. **Manifest-Level Removal**: `app/src/main/AndroidManifest.xml` explicitly strips `INTERNET`, `ACCESS_NETWORK_STATE`, `ACCESS_WIFI_STATE`, and `RECORD_AUDIO` using `tools:node="remove"` so transitive dependencies cannot introduce them. Cloud backups are disabled (`android:allowBackup="false"`).
-2. **Build-Time Privacy Gates**: Custom Gradle tasks (`verifyNoForbiddenPermissions` and `verifyReleaseNoForbiddenPermissions`) inspect the merged debug and release manifests and fail the build if any forbidden network, location, ad-ID, or microphone permission appears.
-3. **Automated Tests**: Verified by both JVM unit tests (`PrivacyManifestTest`) and on-device instrumentation tests (`ThorAmpInstrumentedTest`).
-4. **Live In-App Audit**: Users can inspect the runtime OS permissions granted to the app directly from the **About / Privacy** dialog.
+1. **User-initiated network only**: `INTERNET` is used only when you add a stream/podcast URL or play a network item. There are no automatic background requests unless you explicitly enable podcast refresh or a download.
+2. **Manifest-level removals**: `ACCESS_WIFI_STATE`, `RECORD_AUDIO`, location and ad-ID permissions are never declared (the first two are also stripped with `tools:node="remove"`). Cloud backups are disabled (`android:allowBackup="false"`).
+3. **Build-time gates**: `verifyNoForbiddenPermissions` / `verifyReleaseNoForbiddenPermissions` fail the build if telemetry, location, ad-ID or microphone permissions appear, and verify `INTERNET` is present for user-added streams.
+4. **Automated tests**: JVM `PrivacyManifestTest` and on-device `ThorAmpInstrumentedTest` enforce the policy.
+5. **Live in-app audit**: The **About / Privacy** dialog shows the runtime permission state and notes that network access is limited to user-added streams/podcasts.
 
 ### Declared Permissions
 
 | Permission | Purpose |
 | :--- | :--- |
+| `INTERNET` | User-added radio streams and podcast feeds only |
+| `ACCESS_NETWORK_STATE` | Connection/buffering status for streams |
 | `FOREGROUND_SERVICE` / `FOREGROUND_SERVICE_MEDIA_PLAYBACK` | Continuous background audio playback |
 | `WAKE_LOCK` | Prevent CPU sleep while playing audio |
 | `POST_NOTIFICATIONS` | Playback controls notification |
@@ -58,7 +62,7 @@ Thor-Amp is designed to be verifiably offline:
 - **Language & Build**: Kotlin 2.1.20, Gradle Kotlin DSL, AGP 8.9.1, JDK 21
 - **Android SDK**: `minSdk 26` (Android 8.0) / `targetSdk 36` / `compileSdk 36`
 - **UI**: Jetpack Compose (BOM `2025.04.01`), Material 3, Custom Canvas & 3D Bevel Modifiers
-- **Audio Engine**: AndroidX Media3 (`ExoPlayer`, `MediaSessionService`) 1.6.1 + custom PCM DSP (`BiquadFilter`, `FftAnalyzer`, `ThorAudioProcessor`)
+- **Audio Engine**: AndroidX Media3 (`ExoPlayer`, `MediaSessionService`, HLS) 1.6.1 + custom PCM DSP (`BiquadFilter`, `FftAnalyzer`, `ThorAudioProcessor`)
 - **Storage**: Room 2.7.1 (KSP), DataStore Preferences 1.1.4, DocumentFile (SAF)
 
 ---
@@ -71,13 +75,13 @@ thor-amp/
 │   ├── build.gradle.kts                # App config, R8 release signing, privacy gate tasks
 │   └── src/
 │       ├── main/
-│       │   ├── AndroidManifest.xml     # Strict offline manifest with tools:node="remove"
+│       │   ├── AndroidManifest.xml     # Telemetry-free manifest with permission gates
 │       │   └── java/com/thoramp/
 │       │       ├── audio/              # Media3 service, 10-band biquad EQ, FFT analyzer, DSP bus
 │       │       ├── data/               # SAF/MediaStore scanner, M3U/PLS codec, Room DB, DataStore
 │       │       ├── state/              # ThorViewModel
 │       │       └── ui/                 # Theme, bevel components, LED/FFT canvas, 3 decks & dialogs
-│       ├── test/                       # Unit tests (BiquadFilter, FftAnalyzer, PlaylistCodec, Privacy)
+│       ├── test/                       # Unit tests (DSP, PlaylistCodec, StreamResolver, Privacy)
 │       └── androidTest/                # Instrumented UI & runtime privacy tests
 ├── docs/screenshots/                   # App & privacy audit screenshots
 ├── gradle/libs.versions.toml           # Version catalog

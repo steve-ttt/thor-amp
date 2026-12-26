@@ -59,7 +59,8 @@ data class MainDeckState(
     val keepScreenOn: Boolean = false,
     val singleTapToPlay: Boolean = true,
     val visualizerMode: VisualizerMode = VisualizerMode.SPECTRUM,
-    val streamInfo: AudioStreamInfo = AudioStreamInfo()
+    val streamInfo: AudioStreamInfo = AudioStreamInfo(),
+    val isLive: Boolean = false
 )
 
 @Composable
@@ -140,7 +141,11 @@ fun MainDeck(
 
     val skin = LocalThorSkin.current.palette
     val marqueeText = if (state.currentTrack != null && state.currentTrackIndex >= 0) {
-        val dur = Track.formatDuration(state.durationMs.takeIf { it > 0L } ?: state.currentTrack.durationMs)
+        val dur = if (state.currentTrack.isStream) {
+            "LIVE"
+        } else {
+            Track.formatDuration(state.durationMs.takeIf { it > 0L } ?: state.currentTrack.durationMs)
+        }
         "${state.currentTrackIndex + 1}. ${state.currentTrack.displayLabel} ($dur)   ***   "
     } else {
         "THOR-AMP 1.0  ***  100% OFFLINE LOCAL AUDIO  ***  TAP EJECT OR ADD TO LOAD MUSIC   ***   "
@@ -184,7 +189,11 @@ fun MainDeck(
                         .padding(horizontal = 5.dp, vertical = 3.dp)
                 ) {
                     Text(
-                        text = Track.formatLedTimer(state.positionMs, state.showRemainingTime, state.durationMs),
+                        text = if (state.isLive) {
+                            "LIVE"
+                        } else {
+                            Track.formatLedTimer(state.positionMs, state.showRemainingTime, state.durationMs)
+                        },
                         color = skin.LedGreen,
                         fontSize = 11.sp,
                         fontWeight = FontWeight.Bold,
@@ -243,14 +252,18 @@ fun MainDeck(
                         modifier = Modifier.weight(1f),
                         verticalArrangement = Arrangement.SpaceBetween
                     ) {
-                        LedTimeDisplay(
-                            positionMs = state.positionMs,
-                            durationMs = state.durationMs,
-                            isPlaying = state.isPlaying,
-                            isPaused = state.isPaused,
-                            showRemaining = state.showRemainingTime,
-                            onToggleMode = onToggleTimeMode
-                        )
+                        if (state.isLive) {
+                            LiveTimeBadge(onToggle = onToggleTimeMode)
+                        } else {
+                            LedTimeDisplay(
+                                positionMs = state.positionMs,
+                                durationMs = state.durationMs,
+                                isPlaying = state.isPlaying,
+                                isPaused = state.isPaused,
+                                showRemaining = state.showRemainingTime,
+                                onToggleMode = onToggleTimeMode
+                            )
+                        }
                         Spacer(Modifier.height(3.dp))
                         SpectrumCanvas(
                             snapshot = visualizer,
@@ -343,11 +356,15 @@ fun MainDeck(
                 (state.positionMs.toFloat() / state.durationMs.toFloat()).coerceIn(0f, 1f)
             } else 0f
 
-            WinampSeekBar(
-                progress = progress,
-                onSeekChange = {},
-                onSeekFinish = onSeekFinish
-            )
+            if (state.isLive) {
+                LiveSeekStrip()
+            } else {
+                WinampSeekBar(
+                    progress = progress,
+                    onSeekChange = {},
+                    onSeekFinish = onSeekFinish
+                )
+            }
 
             // TRANSPORT CONTROLS + SHUFFLE / REPEAT + THOR MJÖLNIR EMBLEM
             Row(
@@ -426,6 +443,51 @@ private fun MiniLcdBadge(value: String) {
             text = value,
             color = skin.LedGreen,
             fontSize = 9.5.sp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = FontFamily.Monospace
+        )
+    }
+}
+
+
+@Composable
+private fun LiveTimeBadge(onToggle: () -> Unit) {
+    val skin = LocalThorSkin.current.palette
+    Row(
+        modifier = Modifier
+            .height(24.dp)
+            .clickable(onClick = onToggle),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Text("●", color = skin.LedRed, fontSize = 10.sp)
+        Text(
+            text = "LIVE",
+            color = skin.LedGreen,
+            fontSize = 19.sp,
+            fontWeight = FontWeight.Bold,
+            fontFamily = FontFamily.Monospace
+        )
+    }
+}
+
+@Composable
+private fun LiveSeekStrip() {
+    val skin = LocalThorSkin.current.palette
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(18.dp)
+            .winampRecessedLcd(bevelWidth = 1.dp)
+            .padding(horizontal = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(5.dp)
+    ) {
+        Text("●", color = skin.LedRed, fontSize = 9.sp)
+        Text(
+            text = "LIVE STREAM · SEEK DISABLED",
+            color = skin.LedGreen,
+            fontSize = 9.sp,
             fontWeight = FontWeight.Bold,
             fontFamily = FontFamily.Monospace
         )

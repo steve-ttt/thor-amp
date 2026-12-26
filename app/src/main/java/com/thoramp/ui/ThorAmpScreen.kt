@@ -20,6 +20,7 @@ import com.thoramp.ui.skin.SkinsDialog
 import com.thoramp.ui.skin.rememberWszAtlases
 import com.thoramp.state.ThorViewModel
 import com.thoramp.ui.decks.AboutPrivacyDialog
+import com.thoramp.ui.decks.AddStreamDialog
 import com.thoramp.ui.decks.EqPresetsDialog
 import com.thoramp.ui.decks.EqualizerDeck
 import com.thoramp.ui.decks.MainDeck
@@ -125,6 +126,7 @@ fun ThorAmpScreen(
                         onTrackLongClick = viewModel::onPlaylistTrackLongClick,
                         onAddFolder = onPickFolder,
                         onAddFiles = onPickFiles,
+                        onAddStream = { viewModel.setShowAddStreamDialog(true) },
                         onScanDeviceMusic = onScanDeviceMusic,
                         onRemoveSelected = viewModel::removeSelected,
                         onCropSelected = viewModel::cropSelected,
@@ -209,6 +211,7 @@ fun ThorAmpScreen(
                         onTrackLongClick = viewModel::onPlaylistTrackLongClick,
                         onAddFolder = onPickFolder,
                         onAddFiles = onPickFiles,
+                        onAddStream = { viewModel.setShowAddStreamDialog(true) },
                         onScanDeviceMusic = onScanDeviceMusic,
                         onRemoveSelected = viewModel::removeSelected,
                         onCropSelected = viewModel::cropSelected,
@@ -268,6 +271,15 @@ fun ThorAmpScreen(
                 viewModel.setShowSkinsDialog(true)
             },
             onDismiss = { viewModel.setShowAboutDialog(false) }
+        )
+    }
+
+    if (ui.showAddStreamDialog) {
+        AddStreamDialog(
+            isResolving = ui.isResolvingStream,
+            error = ui.streamError,
+            onAdd = viewModel::addStream,
+            onDismiss = { viewModel.setShowAddStreamDialog(false) }
         )
     }
 

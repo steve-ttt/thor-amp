@@ -25,6 +25,7 @@ import com.thoramp.data.RepeatMode
 import com.thoramp.data.ThorDatabase
 import com.thoramp.data.Track
 import com.thoramp.data.VisualizerMode
+import com.thoramp.data.stream.StreamResolver
 import com.thoramp.data.skin.SkinRepository
 import com.thoramp.ui.decks.MainDeckState
 import com.thoramp.ui.decks.PlaylistSortMode
@@ -68,7 +69,10 @@ data class ThorUiState(
     val trackInfoTarget: Track? = null,
     val showAboutDialog: Boolean = false,
     val showSkinsDialog: Boolean = false,
-    val isImportingSkin: Boolean = false
+    val isImportingSkin: Boolean = false,
+    val showAddStreamDialog: Boolean = false,
+    val isResolvingStream: Boolean = false,
+    val streamError: String? = null
 ) {
     val currentTrack: Track?
         get() = tracks.getOrNull(currentTrackIndex)
@@ -91,7 +95,8 @@ data class ThorUiState(
         keepScreenOn = keepScreenOn,
         singleTapToPlay = singleTapToPlay,
         visualizerMode = visualizerMode,
-        streamInfo = streamInfo
+        streamInfo = streamInfo,
+        isLive = currentTrack?.isStream == true
     )
 }
 
@@ -110,6 +115,7 @@ class ThorViewModel(application: Application) : AndroidViewModel(application) {
     val streamInfo: StateFlow<AudioStreamInfo> = ThorDspBus.streamInfo
 
     private val skinRepository = SkinRepository(appContext)
+    private val streamResolver = StreamResolver()
     private val _activeSkin = MutableStateFlow(BuiltInSkins.ClassicSlate)
     val activeSkin: StateFlow<ThorSkin> = _activeSkin.asStateFlow()
     private val _skins = MutableStateFlow(BuiltInSkins.all)
@@ -166,7 +172,11 @@ class ThorViewModel(application: Application) : AndroidViewModel(application) {
                 tracks = savedTracks,
                 currentTrackIndex = saved.lastTrackIndex.takeIf { idx -> idx in savedTracks.indices }
                     ?: if (savedTracks.isNotEmpty()) 0 else -1,
-                positionMs = saved.lastPositionMs,
+                positionMs = if (savedTracks.getOrNull(saved.lastTrackIndex)?.isStream == true) {
+                    0L
+                } else {
+                    saved.lastPositionMs
+                },
                 durationMs = savedTracks.getOrNull(saved.lastTrackIndex)?.durationMs ?: 0L,
                 volume = saved.volume,
                 shuffleEnabled = saved.shuffleEnabled,
@@ -817,6 +827,41 @@ class ThorViewModel(application: Application) : AndroidViewModel(application) {
         _uiState.update { it.copy(showSkinsDialog = show) }
     }
 
+    fun setShowAddStreamDialog(show: Boolean) {
+        _uiState.update { it.copy(showAddStreamDialog = show, streamError = null) }
+    }
+
+    fun addStream(url: String, autoPlay: Boolean = true) {
+        if (_uiState.value.isResolvingStream) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isResolvingStream = true, streamError = null) }
+            val result = runCatching { streamResolver.resolve(url) }
+            _uiState.update { it.copy(isResolvingStream = false) }
+            result
+                .onSuccess { stream ->
+                    val track = Track(
+                        uri = stream.url,
+                        title = stream.title,
+                        artist = "",
+                        durationMs = 0L,
+                        mimeType = stream.mimeType,
+                        folderName = "Radio",
+                        isStream = true
+                    )
+                    val startIndex = _uiState.value.tracks.size
+                    appendTracks(listOf(track))
+                    if (autoPlay) playTrackAt(startIndex)
+                    _uiState.update { it.copy(showAddStreamDialog = false) }
+                    flashStatus("Added stream: ${stream.title}")
+                }
+                .onFailure { error ->
+                    _uiState.update {
+                        it.copy(streamError = error.message ?: "Could not resolve that stream")
+                    }
+                }
+        }
+    }
+
     fun selectSkin(skinId: String) {
         val skin = _skins.value.firstOrNull { it.id == skinId } ?: BuiltInSkins.ClassicSlate
         _activeSkin.value = skin
@@ -882,6 +927,7 @@ class ThorViewModel(application: Application) : AndroidViewModel(application) {
     private fun Track.toMediaItem(): MediaItem = MediaItem.Builder()
         .setMediaId(id)
         .setUri(uri.toUri())
+        .apply { if (mimeType.isNotBlank()) setMimeType(mimeType) }
         .setMediaMetadata(
             MediaMetadata.Builder()
                 .setTitle(title)

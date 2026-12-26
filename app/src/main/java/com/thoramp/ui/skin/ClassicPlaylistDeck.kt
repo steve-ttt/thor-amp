@@ -99,6 +99,7 @@ fun ClassicPlaylistDeck(
     onNext: () -> Unit,
     onEject: () -> Unit,
     onClosePlaylist: () -> Unit,
+    onAddStream: () -> Unit,
     atlases: WszAtlases,
     modifier: Modifier = Modifier
 ) {
@@ -122,6 +123,7 @@ fun ClassicPlaylistDeck(
     }
 
     val totalDuration = remember(tracks) { tracks.sumOf { it.durationMs.coerceAtLeast(0L) } }
+    val currentIsLive = tracks.getOrNull(currentTrackIndex)?.isStream == true
     val visibleCount = listState.layoutInfo.visibleItemsInfo.size.coerceAtLeast(1)
     val scrollFraction = if (tracks.size <= visibleCount) {
         0f
@@ -227,7 +229,11 @@ fun ClassicPlaylistDeck(
 
             // Running time + transport live inside the skin's bottom-right art.
             Text(
-                text = "${Track.formatDuration(positionMs)}/${Track.formatDuration(totalDuration)}",
+                text = if (currentIsLive) {
+                    "LIVE"
+                } else {
+                    "${Track.formatDuration(positionMs)}/${Track.formatDuration(totalDuration)}"
+                },
                 color = skin.LedGreen,
                 fontSize = 8.sp,
                 fontWeight = FontWeight.Bold,
@@ -254,6 +260,7 @@ fun ClassicPlaylistDeck(
                 ClassicMenuItem("ADD FOLDER (DEVICE / SD / USB-OTG)") { showAddMenu = false; onAddFolder() }
                 ClassicMenuItem("ADD AUDIO FILES...") { showAddMenu = false; onAddFiles() }
                 ClassicMenuItem("SCAN ALL DEVICE MUSIC") { showAddMenu = false; onScanDeviceMusic() }
+                ClassicMenuItem("ADD STREAM URL…") { showAddMenu = false; onAddStream() }
             }
             PlaylistMenuButton(
                 x = 43f, y = h - 30f,

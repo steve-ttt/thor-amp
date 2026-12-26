@@ -96,6 +96,7 @@ fun PlaylistDeck(
     onNext: () -> Unit,
     onEject: () -> Unit,
     onClosePlaylist: () -> Unit,
+    onAddStream: () -> Unit,
     modifier: Modifier = Modifier,
     atlases: WszAtlases? = null
 ) {
@@ -134,6 +135,7 @@ fun PlaylistDeck(
             onNext = onNext,
             onEject = onEject,
             onClosePlaylist = onClosePlaylist,
+            onAddStream = onAddStream,
             atlases = atlases,
             modifier = modifier
         )
@@ -177,6 +179,7 @@ fun PlaylistDeck(
     }
 
     val totalDurationMs = remember(tracks) { tracks.sumOf { it.durationMs.coerceAtLeast(0L) } }
+    val currentIsLive = tracks.getOrNull(currentTrackIndex)?.isStream == true
     val selectedDurationMs = remember(tracks, selectedIds, currentTrackIndex) {
         if (selectedIds.isNotEmpty()) {
             tracks.filter { it.id in selectedIds }.sumOf { it.durationMs.coerceAtLeast(0L) }
@@ -379,6 +382,7 @@ fun PlaylistDeck(
                         ClassicMenuItem("ADD FOLDER (DEVICE / SD / USB-OTG)") { showAddMenu = false; onAddFolder() }
                         ClassicMenuItem("ADD AUDIO FILES...") { showAddMenu = false; onAddFiles() }
                         ClassicMenuItem("SCAN ALL DEVICE MUSIC") { showAddMenu = false; onScanDeviceMusic() }
+                        ClassicMenuItem("ADD STREAM URL…") { showAddMenu = false; onAddStream() }
                     }
                 }
 
@@ -432,7 +436,11 @@ fun PlaylistDeck(
                             .padding(horizontal = 4.dp, vertical = 1.5.dp)
                     ) {
                         Text(
-                            text = "${Track.formatDuration(selectedDurationMs)}/${Track.formatDuration(totalDurationMs)}",
+                            text = if (currentIsLive) {
+                                "LIVE"
+                            } else {
+                                "${Track.formatDuration(selectedDurationMs)}/${Track.formatDuration(totalDurationMs)}"
+                            },
                             color = skin.LedGreen,
                             fontSize = 9.5.sp,
                             fontWeight = FontWeight.Bold,
@@ -458,7 +466,7 @@ fun PlaylistDeck(
                                 .padding(horizontal = 3.dp, vertical = 1.dp)
                         ) {
                             Text(
-                                text = Track.formatLedTimer(positionMs),
+                                text = if (currentIsLive) "LIVE" else Track.formatLedTimer(positionMs),
                                 color = skin.LedGreen,
                                 fontSize = 8.5.sp,
                                 fontWeight = FontWeight.Bold,

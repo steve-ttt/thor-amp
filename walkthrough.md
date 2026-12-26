@@ -12,12 +12,14 @@
 
 ---
 
-## Zero-Internet / Zero-Telemetry Proof
+## No-Telemetry & Network Policy
 
 Verified automatically at build time (`:app:verifyNoForbiddenPermissions`), in JVM unit tests (`app/src/test/java/com/thoramp/PrivacyManifestTest.kt`), in Android runtime tests (`app/src/androidTest/java/com/thoramp/ThorAmpInstrumentedTest.kt`), and via `aapt2 dump permissions` on the compiled APK:
 
 ```text
 package: com.thoramp
+uses-permission: name='android.permission.INTERNET'
+uses-permission: name='android.permission.ACCESS_NETWORK_STATE'
 uses-permission: name='android.permission.FOREGROUND_SERVICE'
 uses-permission: name='android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK'
 uses-permission: name='android.permission.WAKE_LOCK'
@@ -26,9 +28,10 @@ uses-permission: name='android.permission.READ_MEDIA_AUDIO'
 uses-permission: name='android.permission.READ_EXTERNAL_STORAGE' maxSdkVersion='32'
 ```
 
-- **No `INTERNET` permission** — Android's kernel/SELinux strictly blocks socket creation.
-- **No `ACCESS_NETWORK_STATE`** — explicitly stripped even from transitive Media3 manifests via `tools:node="remove"`.
-- **No `RECORD_AUDIO` permission** — the 19-band FFT Spectrum Analyzer and Oscilloscope read directly from our own PCM stream inside `app/src/main/java/com/thoramp/audio/ThorAudioProcessor.kt`.
+- **Network is user-initiated** — `INTERNET` is used only for radio/podcast URLs the user adds, or downloads/refreshes they explicitly enable. No analytics, ads, trackers or background phone-home.
+- **HTTPS only** — cleartext traffic is disabled in `network_security_config.xml`; HTTP stream entries are rejected.
+- **Still no `RECORD_AUDIO`** — the 19-band FFT Spectrum Analyzer and Oscilloscope read directly from our own PCM stream inside `app/src/main/java/com/thoramp/audio/ThorAudioProcessor.kt`.
+- **Location and AD_ID remain absent** — the Gradle gate fails the build if they appear.
 
 ---
 
@@ -65,12 +68,14 @@ Default rendering is pixel-identical to Phase 3–5 because `SkinPalette()` defa
 
 **P5 — polish** (implemented): authentic windowshade (`titlebar.bmp` 275×14 shade row, `text.bmp` mini-time, shade position thumb, mini transport/seek hit targets, expand/close buttons); pressed sprite frames for the main transport/shuffle/repeat/EQ/PL and titlebar buttons, the EQ ON/AUTO/PRESETS buttons and the playlist menu buttons; and PNG-only `.wsz` support (sprite lookup tries `.bmp` then `.png` in the archive, sampler, atlases, preview and repository checks). Added `SkinSpritesTest` coverage for all new regions and a PNG fixture verified on-device (`TopazPNG.wsz`). Signed release APK built with the privacy gate and sideloaded over the existing release install on the physical phone without losing data.
 
+**S1 — internet radio** (implemented): replaced the zero-network policy with a no-telemetry policy (INTERNET + ACCESS_NETWORK_STATE, HTTPS-only network config, updated gates/tests/About audit). Added `StreamResolver` (PLS/M3U/HLS/direct, HTTPS-only, 1 MB cap, relative URLs), `ADD → ADD STREAM URL` dialog, Media3 HLS support, live-track persistence (`isStream` + Room migration), and `LIVE` UI states in the main deck, windowshade and authentic `.wsz` renderer. Unit tests cover PLS/M3U/HLS/HTTPS policy.
+
 ---
 
 ## Build & Sideload Instructions
 
 ```bash
-export JAVA_HOME=/home/linuxbrew/.linuxbrew/opt/openjdk@21
+export JAVA_HOME=/home/stephen/.jdks/temurin-21
 export PATH="$JAVA_HOME/bin:$PATH"
 
 # Build & run all unit tests + privacy manifest gate
