@@ -1,6 +1,6 @@
 # Thor-Amp
 
-**Current release:** v1.2.0 (versionCode 6)
+**Current release:** v1.2.1 (versionCode 7)
 
 **Thor-Amp** is a local-first, zero-telemetry Android music player inspired by classic Winamp 2.x desktop audio players. Built with Kotlin, Jetpack Compose, and AndroidX Media3, it plays local audio files from internal storage, microSD cards or USB-OTG drives, plus optional user-added **internet radio** and **podcast RSS** feeds — no analytics, no ads, no tracking. It includes an in-process 10-band DSP equalizer, FFT visualizer, and authentic Winamp 2.x `.wsz` skin support.
 
@@ -179,7 +179,7 @@ Then run the release telemetry gate and build the APK:
 ./gradlew verifyReleaseNoForbiddenPermissions lintDebug assembleRelease
 ```
 
-The signed APK is output to `app/build/outputs/apk/release/app-release.apk`. Release artifacts are copied to `releases/` (gitignored), e.g. `releases/thor-amp-v1.2.0.apk`.
+The signed APK is output to `app/build/outputs/apk/release/app-release.apk`. Release artifacts are copied to `releases/` (gitignored), e.g. `releases/thor-amp-v1.2.1.apk`.
 
 ---
 

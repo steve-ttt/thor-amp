@@ -70,6 +70,20 @@ class PodcastFeedParserTest {
     }
 
     @Test
+    fun parsesMoreThanFiveHundredEpisodes() {
+        val items = buildString {
+            for (i in 1..501) {
+                append("<item><title>Episode $i</title><guid>ep$i</guid>")
+                append("<enclosure url=\"https://cdn.example.com/$i.mp3\" type=\"audio/mpeg\" /></item>")
+            }
+        }
+        val xml = """<rss version="2.0"><channel><title>Many Episodes</title>$items</channel></rss>"""
+        val parsed = PodcastFeedParser.parse(xml, "https://example.com/feed.xml")
+        assertEquals(501, parsed.episodes.size)
+        assertEquals("Episode 501", parsed.episodes.last().title)
+    }
+
+    @Test
     fun rejectsAtomOrEmptyFeeds() {
         try {
             PodcastFeedParser.parse(

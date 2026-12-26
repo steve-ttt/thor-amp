@@ -1,6 +1,6 @@
 # Streaming Radio & Podcasts — Implementation Plan
 
-**Status:** S1–S4 implemented — shipped as **v1.2.0**.
+**Status:** S1–S4 implemented — shipped as **v1.2.1**.
 **Branch:** `feature/streaming-and-podcasts`
 **Base:** `main` @ `61231d7` (v1.1.3, versionCode 5)
 **Mockup:** `docs/mockups/streaming-podcasts-ui.svg` / `.png`
@@ -39,7 +39,7 @@ This is a deliberate identity change, not just a feature. README, About/Privacy 
    - Add an RSS feed URL.
    - Parse RSS 2.0 + iTunes namespace: title, author, artwork, episodes, enclosures, duration, published date, description.
    - Episode list ordered newest-first, with played/unplayed and download state.
-   - On-demand refresh (ETag / Last-Modified).
+   - Manual refresh forces a full fetch; background auto-refresh uses ETag / Last-Modified.
    - Optional: download episodes for offline playback (S4).
 
 3. **UI**
@@ -364,8 +364,8 @@ The authentic `.wsz` renderer must remain pixel-compatible. Streaming/podcast fe
 | :--- | :--- | :--- |
 | **S1 — Foundation + radio** ✅ | No-telemetry policy + HTTPS-only network config; PLS/M3U/M3U8 resolver; ADD STREAM URL dialog; media3 HLS; LIVE UI in token + authentic modes; `isStream` persistence + Room migration; tests | Real PLS URL plays; live state correct; privacy tests/gates updated |
 | **S2 — Radio polish** ✅ | ICY now-playing via a lightweight metadata reader; Wi-Fi-only setting (About + Add Stream) with connectivity enforcement; BUFFERING/ERROR/RETRY states in token + authentic renderers; station artwork deferred (streams expose no artwork URL) | Now-playing marquee works; Wi-Fi-only blocks cellular; retry rebuilds the media item |
-| **S3 — Podcasts** ✅ | RSS 2.0+iTunes parser, feed/episode Room v3 migration, Add Podcast dialog, mixed playlist badges + ALL/LOCAL/RADIO/PODCASTS filters, Coil artwork, on-demand ETag refresh | Feed imports episodes; refresh works; playback/seek works in token + authentic modes |
-| **S4 — Downloads + ship** ✅ | Episode downloads to app storage with offline playback; played ✓ state; feed management/delete; opt-in 24h WorkManager auto-refresh; v1.2.0 release | Download → Wi-Fi-off playback; delete feed; auto-refresh worker verified |
+| **S3 — Podcasts** ✅ | RSS 2.0+iTunes parser, feed/episode Room v3 migration, Add Podcast dialog, mixed playlist badges + ALL/LOCAL/RADIO/PODCASTS filters, Coil artwork, manual force refresh (auto-refresh uses ETag) | Feed imports episodes; refresh works; playback/seek works in token + authentic modes |
+| **S4 — Downloads + ship** ✅ | Episode downloads to app storage with offline playback; played ✓ state; feed management/delete; opt-in 24h WorkManager auto-refresh; v1.2.1 release | Download → Wi-Fi-off playback; delete feed; auto-refresh worker verified |
 
 Each pass is independently shippable; S1 alone already delivers radio.
 
@@ -397,7 +397,7 @@ Each pass is independently shippable; S1 alone already delivers radio.
 | 3 | Downloads | **Yes** — optional per-episode download to app storage (S4), playable offline. |
 | 4 | Auto-refresh | **Yes**, but **opt-in per feed, default OFF**. User chooses interval; WorkManager runs only for enabled feeds. |
 | 5 | Artwork | **Coil** for podcast artwork (memory + disk cache, no telemetry). Implemented in S3. |
-| 6 | Version | **v1.2.0** when this ships. |
+| 6 | Version | **v1.2.1** when this ships. |
 
 ### Coil (explanation)
 
