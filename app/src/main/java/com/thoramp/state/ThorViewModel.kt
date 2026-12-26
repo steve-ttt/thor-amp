@@ -100,6 +100,11 @@ data class ThorUiState(
     )
 }
 
+private data class ImportedPlaylist(
+    val tracks: List<Track>,
+    val skippedHttp: Int
+)
+
 class ThorViewModel(application: Application) : AndroidViewModel(application) {
 
     private val appContext = application.applicationContext
@@ -715,14 +720,21 @@ class ThorViewModel(application: Application) : AndroidViewModel(application) {
             val imported = withContext(Dispatchers.IO) {
                 val text = runCatching {
                     appContext.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-                }.getOrNull() ?: return@withContext emptyList()
+                }.getOrNull() ?: return@withContext ImportedPlaylist(emptyList(), 0)
                 val entries = PlaylistCodec.parseAuto(text, uri.lastPathSegment)
-                entries.map { entry ->
+                var skippedHttp = 0
+                val tracks = entries.mapNotNull { entry ->
                     val parsedUri = if (entry.uriOrPath.contains("://")) {
                         entry.uriOrPath
                     } else {
                         "file://${entry.uriOrPath}"
                     }
+                    if (parsedUri.startsWith("http://", ignoreCase = true)) {
+                        skippedHttp++
+                        return@mapNotNull null
+                    }
+                    val isStream = parsedUri.startsWith("https://", ignoreCase = true)
+                    val isHls = parsedUri.substringBefore('?').endsWith(".m3u8", ignoreCase = true)
                     val parts = entry.displayTitle.split(" - ", limit = 2)
                     val artist = if (parts.size == 2) parts[0].trim() else ""
                     val title = if (parts.size == 2) parts[1].trim() else entry.displayTitle.ifBlank {
@@ -733,16 +745,23 @@ class ThorViewModel(application: Application) : AndroidViewModel(application) {
                         title = title,
                         artist = artist,
                         fileName = entry.uriOrPath.substringAfterLast('/'),
-                        durationMs = entry.durationSeconds * 1000L
+                        durationMs = entry.durationSeconds * 1000L,
+                        mimeType = if (isHls) "application/x-mpegURL" else "",
+                        folderName = if (isStream) "Radio" else "",
+                        isStream = isStream
                     )
                 }
+                ImportedPlaylist(tracks, skippedHttp)
             }
             _uiState.update { it.copy(isScanning = false) }
-            if (imported.isEmpty()) {
+            if (imported.tracks.isEmpty()) {
                 flashStatus("Playlist file was empty or unreadable")
             } else {
-                appendTracks(imported)
-                flashStatus("Imported ${imported.size} tracks from playlist")
+                appendTracks(imported.tracks)
+                val suffix = if (imported.skippedHttp > 0) {
+                    " (skipped ${imported.skippedHttp} HTTP-only)"
+                } else ""
+                flashStatus("Imported ${imported.tracks.size} tracks from playlist$suffix")
             }
         }
     }
