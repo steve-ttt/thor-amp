@@ -1,0 +1,104 @@
+name: security
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  sast:
+    name: SAST (Semgrep)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Semgrep
+        run: pip install semgrep
+
+      - name: Run Semgrep
+        run: |
+          semgrep scan \
+            --config auto \
+            --metrics=off \
+            --json --output semgrep-report.json \
+            .
+
+      - name: Show findings
+        if: always()
+        run: |
+          cat semgrep-report.json | python3 -c "
+import json,sys
+r = json.load(sys.stdin)
+for x in r.get('results', []):
+    extra = x.get('extra', {})
+    print(f\"{extra.get('severity','?'):>8}  {x['check_id']}  {x['path']}:{x['start']['line']}\")
+print(f\"Total: {len(r.get('results', []))} findings\")
+"
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: semgrep-report
+          path: semgrep-report.json
+
+  secrets:
+    name: Secrets scan (Gitleaks)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Install Gitleaks
+        run: |
+          curl -sSL -o gitleaks.tar.gz \
+            https://github.com/gitleaks/gitleaks/releases/download/v8.24.3/gitleaks_8.24.3_linux_x64.tar.gz
+          tar -xzf gitleaks.tar.gz gitleaks
+          sudo mv gitleaks /usr/local/bin/ 2>/dev/null || mv gitleaks ./gitleaks
+
+      - name: Run Gitleaks
+        run: |
+          if command -v gitleaks >/dev/null; then
+            gitleaks detect --no-banner --redact -v
+          else
+            ./gitleaks detect --no-banner --redact -v
+          fi
+
+  sca:
+    name: SCA (OWASP Dependency-Check)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Download Dependency-Check
+        run: |
+          curl -sSL -o dependency-check.zip \
+            https://github.com/jeremylong/DependencyCheck/releases/download/v13.1.0/dependency-check-13.1.0-release.zip
+          unzip -q dependency-check.zip -d dependency-check
+
+      - name: Run Dependency-Check
+        env:
+          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+        run: |
+          ./dependency-check/bin/dependency-check.sh \
+            --scan . \
+            --project Thor-Amp \
+            --format HTML \
+            --format JSON \
+            --out reports \
+            --nvdApiKey "$NVD_API_KEY"
+
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-check-report
+          path: reports/
