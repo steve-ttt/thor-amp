@@ -78,6 +78,13 @@ android {
 // Lock release runtime dependencies so CI can run SCA against app/gradle.lockfile.
 // After changing dependencies, refresh with:
 //   ./gradlew :app:dependencies --configuration releaseRuntimeClasspath --write-locks
+configurations.configureEach {
+    resolutionStrategy {
+        // GHSA-xxph-c9ww-hj94 / CVE-2026-102554
+        force("com.google.guava:guava:33.7.2-android")
+    }
+}
+
 dependencyLocking {
     lockAllConfigurations()
 }
