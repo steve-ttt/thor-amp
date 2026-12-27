@@ -27,14 +27,16 @@ jobs:
       - name: Show findings
         if: always()
         run: |
-          cat semgrep-report.json | python3 -c "
-import json,sys
-r = json.load(sys.stdin)
-for x in r.get('results', []):
-    extra = x.get('extra', {})
-    print(f\"{extra.get('severity','?'):>8}  {x['check_id']}  {x['path']}:{x['start']['line']}\")
-print(f\"Total: {len(r.get('results', []))} findings\")
-"
+          python3 - <<'EOF'
+          import json
+          with open('semgrep-report.json') as f:
+              r = json.load(f)
+          for x in r.get('results', []):
+              extra = x.get('extra', {})
+              sev = extra.get('severity', '?')
+              print(f"{sev:>8}  {x['check_id']}  {x['path']}:{x['start']['line']}")
+          print(f"Total: {len(r.get('results', []))} findings")
+          EOF
 
       - name: Upload report
         if: always()
