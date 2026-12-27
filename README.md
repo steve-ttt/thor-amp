@@ -12,10 +12,6 @@
 | :---: | :---: |
 | ![Thor-Amp playing local audio with 19-band live FFT spectrum analyzer, 10-band EQ and Playlist](docs/screenshots/thoramp_playing.png) | ![Thor-Amp live runtime permission audit: network enabled only for user streams/podcasts, no microphone, analytics or background requests](docs/screenshots/thoramp_privacy.png) |
 
-### Imported Winamp 2.x skin (TopazAmp)
-
-![Thor-Amp rendering an imported TopazAmp .wsz skin with authentic main window, equalizer and playlist chrome](docs/screenshots/thoramp_winamp_skin.png)
-
 ### Internet radio
 
 | Live Radio, ICY Now-Playing | Live Stream in an Imported .wsz Skin |
