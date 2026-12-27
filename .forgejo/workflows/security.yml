@@ -6,20 +6,36 @@ on:
   pull_request:
     branches: [main]
 
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   sast:
     name: SAST (Semgrep)
     runs-on: ubuntu-latest
+    timeout-minutes: 20
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+        with:
+          persist-credentials: false
 
       - name: Install Semgrep
-        run: pip install --break-system-packages --ignore-installed typing_extensions semgrep
+        run: |
+          python3 -m venv "$RUNNER_TEMP/semgrep-venv"
+          "$RUNNER_TEMP/semgrep-venv/bin/python" -m pip install --quiet --upgrade pip
+          "$RUNNER_TEMP/semgrep-venv/bin/pip" install --quiet semgrep
 
       - name: Run Semgrep
         run: |
-          semgrep scan \
-            --config auto \
+          "$RUNNER_TEMP/semgrep-venv/bin/semgrep" scan \
+            --config p/security-audit \
+            --config p/kotlin \
+            --config p/secrets \
             --metrics=off \
             --json --output semgrep-report.json \
             .
@@ -29,18 +45,26 @@ jobs:
         run: |
           python3 - <<'EOF'
           import json
-          with open('semgrep-report.json') as f:
-              r = json.load(f)
-          for x in r.get('results', []):
-              extra = x.get('extra', {})
-              sev = extra.get('severity', '?')
-              print(f"{sev:>8}  {x['check_id']}  {x['path']}:{x['start']['line']}")
-          print(f"Total: {len(r.get('results', []))} findings")
+          import os
+          import sys
+
+          path = "semgrep-report.json"
+          if not os.path.exists(path):
+              print("No Semgrep report generated")
+              sys.exit(1)
+          with open(path) as f:
+              report = json.load(f)
+          results = report.get("results", [])
+          for result in results:
+              extra = result.get("extra", {})
+              severity = extra.get("severity", "?")
+              print(f"{severity:>8}  {result['check_id']}  {result['path']}:{result['start']['line']}")
+          print(f"Total: {len(results)} findings")
           EOF
 
       - name: Upload report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: semgrep-report
           path: semgrep-report.json
@@ -48,68 +72,92 @@ jobs:
   secrets:
     name: Secrets scan (Gitleaks)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
           fetch-depth: 0
+          persist-credentials: false
 
       - name: Install Gitleaks
         run: |
-          curl -sSL -o gitleaks.tar.gz \
-            https://github.com/gitleaks/gitleaks/releases/download/v8.24.3/gitleaks_8.24.3_linux_x64.tar.gz
-          tar -xzf gitleaks.tar.gz gitleaks
-          sudo mv gitleaks /usr/local/bin/ 2>/dev/null || mv gitleaks ./gitleaks
+          curl -fsSL -o "$RUNNER_TEMP/gitleaks.tar.gz" \
+            https://github.com/gitleaks/gitleaks/releases/download/v8.30.1/gitleaks_8.30.1_linux_x64.tar.gz
+          echo "551f6fc83ea457d62a0d98237cbad105af8d557003051f41f3e7ca7b3f2470eb  $RUNNER_TEMP/gitleaks.tar.gz" | sha256sum -c -
+          tar -xzf "$RUNNER_TEMP/gitleaks.tar.gz" -C "$RUNNER_TEMP" gitleaks
+          chmod +x "$RUNNER_TEMP/gitleaks"
 
       - name: Run Gitleaks
         run: |
-          if command -v gitleaks >/dev/null; then
-            gitleaks detect --no-banner --redact -v
-          else
-            ./gitleaks detect --no-banner --redact -v
-          fi
+          "$RUNNER_TEMP/gitleaks" detect --no-banner --redact -v
 
   sca:
-    name: SCA (OWASP Dependency-Check)
+    name: SCA (OSV-Scanner)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
-
-      - name: Set up JDK
-        uses: actions/setup-java@v4
+      - name: Checkout
+        uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
         with:
-          distribution: temurin
-          java-version: '21'
+          persist-credentials: false
 
-      - name: Download Dependency-Check
+      - name: Install OSV-Scanner
         run: |
-          curl -fsSL -o dependency-check.zip \
-            https://github.com/jeremylong/DependencyCheck/releases/download/v12.1.0/dependency-check-12.1.0-release.zip
-          unzip -q dependency-check.zip -d dependency-check
+          curl -fsSL -o "$RUNNER_TEMP/osv-scanner" \
+            https://github.com/google/osv-scanner/releases/download/v2.8.1/osv-scanner_linux_amd64
+          echo "57f5f728d1d2e5fe74c38e9e900d3ce707316b206360cfc3a798eb997d183b1f  $RUNNER_TEMP/osv-scanner" | sha256sum -c -
+          chmod +x "$RUNNER_TEMP/osv-scanner"
 
-      - name: Run Dependency-Check
-        env:
-          NVD_API_KEY: ${{ secrets.NVD_API_KEY }}
+      - name: Scan Gradle dependencies
         run: |
-          if [ -n "$NVD_API_KEY" ]; then
-            ./dependency-check/bin/dependency-check.sh \
-              --scan . \
-              --project Thor-Amp \
-              --format HTML \
-              --format JSON \
-              --out reports \
-              --nvdApiKey "$NVD_API_KEY"
-          else
-            ./dependency-check/bin/dependency-check.sh \
-              --scan . \
-              --project Thor-Amp \
-              --format HTML \
-              --format JSON \
-              --out reports
+          set +e
+          "$RUNNER_TEMP/osv-scanner" scan source \
+            --lockfile app/gradle.lockfile \
+            --format json \
+            --output-file osv-results.json
+          rc=$?
+          set -e
+          if [ "$rc" -eq 1 ] && [ -s osv-results.json ]; then
+            echo "::warning::OSV-Scanner reported known vulnerabilities in app/gradle.lockfile"
+          elif [ "$rc" -ne 0 ]; then
+            exit "$rc"
           fi
+
+      - name: Show findings
+        if: always()
+        run: |
+          python3 - <<'EOF'
+          import json
+          import os
+          import sys
+
+          path = "osv-results.json"
+          if not os.path.exists(path):
+              print("No OSV-Scanner report generated")
+              sys.exit(1)
+          with open(path) as f:
+              report = json.load(f)
+          total = 0
+          for result in report.get("results", []):
+              for pkg in result.get("packages", []):
+                  info = pkg.get("package", {})
+                  name = info.get("name", "?")
+                  version = info.get("version", "?")
+                  ids = []
+                  severity = "?"
+                  for group in pkg.get("groups", []):
+                      ids.extend(group.get("ids", []))
+                      severity = group.get("max_severity", severity) or severity
+                  if ids:
+                      print(f"{severity:>5}  {name}:{version}  {', '.join(ids)}")
+                      total += len(ids)
+          print(f"Total: {total} vulnerability IDs reported")
+          EOF
 
       - name: Upload report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
-          name: dependency-check-report
-          path: reports/
+          name: osv-scanner-report
+          path: osv-results.json

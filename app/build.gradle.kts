@@ -75,6 +75,13 @@ android {
     }
 }
 
+// Lock release runtime dependencies so CI can run SCA against app/gradle.lockfile.
+// After changing dependencies, refresh with:
+//   ./gradlew :app:dependencies --configuration releaseRuntimeClasspath --write-locks
+dependencyLocking {
+    lockAllConfigurations()
+}
+
 dependencies {
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
