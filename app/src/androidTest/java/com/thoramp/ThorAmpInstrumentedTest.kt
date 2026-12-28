@@ -10,6 +10,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.thoramp.audio.ThorDspBus
+import com.thoramp.PrivacyAuditCopy
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -23,7 +24,7 @@ class ThorAmpInstrumentedTest {
     val composeRule = createAndroidComposeRule<MainActivity>()
 
     @Test
-    fun runtimePackageHasZeroInternetOrMicPermissions() {
+    fun runtimePackageHasInternetForUserStreamsAndNoMicPermissions() {
         val ctx = InstrumentationRegistry.getInstrumentation().targetContext
         val info = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             ctx.packageManager.getPackageInfo(
@@ -60,11 +61,11 @@ class ThorAmpInstrumentedTest {
     }
 
     @Test
-    fun aboutPrivacyAuditDialogDisplaysOsBlockProof() {
+    fun aboutPrivacyAuditDialogDisplaysCurrentNetworkAndMicPolicy() {
         composeRule.onNodeWithText("O").performClick()
         composeRule.onNodeWithText("THOR-AMP // PRIVACY").assertIsDisplayed()
-        composeRule.onNodeWithText("✓ USER STREAMS/PODCASTS ONLY").assertIsDisplayed()
-        composeRule.onNodeWithText("✓ ABSENT (DIRECT PCM FFT)").assertIsDisplayed()
+        composeRule.onNodeWithText("✓ ${PrivacyAuditCopy.NETWORK_OK}").assertIsDisplayed()
+        composeRule.onNodeWithText("✓ ${PrivacyAuditCopy.MICROPHONE_OK}").assertIsDisplayed()
         composeRule.onNodeWithText("CLOSE").performClick()
     }
 

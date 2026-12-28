@@ -69,8 +69,8 @@ class ThorAmpIntegrationTest {
         composeRule.onNodeWithText("O").performClick()
         composeRule.onNodeWithText("THOR-AMP // PRIVACY").assertIsDisplayed()
         composeRule.onNodeWithText("LIVE OS PERMISSION AUDIT:").assertIsDisplayed()
-        composeRule.onNodeWithText("✓ USER STREAMS/PODCASTS ONLY").assertIsDisplayed()
-        composeRule.onNodeWithText("✓ ABSENT (DIRECT PCM FFT)").assertIsDisplayed()
+        composeRule.onNodeWithText("✓ ${PrivacyAuditCopy.NETWORK_OK}").assertIsDisplayed()
+        composeRule.onNodeWithText("✓ ${PrivacyAuditCopy.MICROPHONE_OK}").assertIsDisplayed()
         composeRule.onNodeWithText("✓ NONE COMPILED").assertIsDisplayed()
         composeRule.onNodeWithText("STREAM ON WI-FI ONLY").assertIsDisplayed()
 

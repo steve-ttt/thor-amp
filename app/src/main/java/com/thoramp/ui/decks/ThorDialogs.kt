@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.window.Dialog
 import com.thoramp.ui.skin.LocalThorSkin
 import com.thoramp.BuildConfig
+import com.thoramp.PrivacyAuditCopy
 import com.thoramp.audio.AudioStreamInfo
 import com.thoramp.data.Track
 import com.thoramp.ui.components.ThorMjolnirEmblemButton
@@ -88,7 +89,8 @@ fun TrackInfoDialog(
 
 /**
  * Thor-Amp About, Live OS Privacy Audit & Quick Options dialog.
- * Inspects Android PackageManager at runtime to prove ZERO internet or mic permissions exist.
+ * Inspects PackageManager at runtime: INTERNET is for user-added streams/podcasts,
+ * and RECORD_AUDIO must stay absent.
  */
 @Composable
 fun AboutPrivacyDialog(
@@ -172,8 +174,8 @@ fun AboutPrivacyDialog(
                         fontWeight = FontWeight.Bold,
                         fontFamily = FontFamily.Monospace
                     )
-                    AuditLine("NETWORK", ok = true, okText = "USER STREAMS/PODCASTS ONLY")
-                    AuditLine("MICROPHONE", ok = !hasMic, okText = "ABSENT (DIRECT PCM FFT)")
+                    AuditLine("NETWORK", ok = true, okText = PrivacyAuditCopy.NETWORK_OK)
+                    AuditLine("MICROPHONE", ok = !hasMic, okText = PrivacyAuditCopy.MICROPHONE_OK)
                     AuditLine("ANALYTICS / ADS", ok = true, okText = "NONE COMPILED")
                     AuditLine("BACKGROUND REQUESTS", ok = true, okText = "NONE BY DEFAULT")
                 }
