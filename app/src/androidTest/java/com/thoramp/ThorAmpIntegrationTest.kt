@@ -76,8 +76,11 @@ class ThorAmpIntegrationTest {
 
         composeRule.onNodeWithText("SKINS…").performClick()
         composeRule.onNodeWithText("THOR-AMP SKINS").assertIsDisplayed()
-        composeRule.onNodeWithText("Classic Slate").assertIsDisplayed()
-        composeRule.onNodeWithText("Mjölnir Gold").assertIsDisplayed()
+        composeRule.onNodeWithText("CHOOSE A SKIN — APPLIES INSTANTLY, STORED ON-DEVICE").assertIsDisplayed()
+        // Skin cards render names in uppercase monospace chrome.
+        composeRule.onNodeWithText("CLASSIC SLATE").assertIsDisplayed()
+        composeRule.onNodeWithText("MJÖLNIR GOLD").assertIsDisplayed()
+        composeRule.onNodeWithText("IMPORT .WSZ").assertIsDisplayed()
         composeRule.onNodeWithText("CLOSE").performClick()
         composeRule.onNodeWithText("THOR-AMP SKINS").assertDoesNotExist()
     }
