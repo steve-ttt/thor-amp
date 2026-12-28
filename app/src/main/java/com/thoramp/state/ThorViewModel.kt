@@ -30,7 +30,7 @@ import com.thoramp.data.RepeatMode
 import com.thoramp.data.ThorDatabase
 import com.thoramp.data.SourceType
 import com.thoramp.data.Track
-import com.thoramp.data.podcast.ParsedEpisode
+import com.thoramp.data.podcast.toPodcastTrack
 import com.thoramp.data.stream.HttpTextFetcher
 import com.thoramp.data.stream.UrlPolicy
 import com.thoramp.data.VisualizerMode
@@ -478,25 +478,6 @@ class ThorViewModel(application: Application) : AndroidViewModel(application) {
             flashStatus("Deleted podcast feed and ${removed.size} episodes")
         }
     }
-
-    private fun ParsedEpisode.toPodcastTrack(
-        feedUrl: String,
-        feedTitle: String,
-        feedArtwork: String
-    ): Track = Track(
-        uri = audioUrl,
-        title = title,
-        artist = feedTitle,
-        album = feedTitle,
-        durationMs = durationMs,
-        mimeType = mimeType,
-        folderName = "Podcast",
-        isStream = false,
-        artworkUrl = artworkUrl.ifBlank { feedArtwork },
-        sourceType = SourceType.PODCAST,
-        parentId = feedUrl,
-        publishedAt = publishedAt
-    )
 
     private fun updateIcyPolling() {
         val state = _uiState.value
