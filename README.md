@@ -135,7 +135,7 @@ thor-amp/
 
 ### Prerequisites
 
-- **JDK 21** (the build is pinned via `org.gradle.java.home` in `gradle.properties`; adjust it or set `JAVA_HOME` for your machine)
+- **JDK 21** (`JAVA_HOME` or a JDK 21 on `PATH`; do not commit `org.gradle.java.home` in `gradle.properties`)
 - **Android SDK** (API 36) configured in `local.properties` (`sdk.dir=/path/to/Android/Sdk`)
 
 ### Debug Build & Verification
