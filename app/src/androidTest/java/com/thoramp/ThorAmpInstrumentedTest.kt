@@ -63,7 +63,7 @@ class ThorAmpInstrumentedTest {
     fun aboutPrivacyAuditDialogDisplaysOsBlockProof() {
         composeRule.onNodeWithText("O").performClick()
         composeRule.onNodeWithText("THOR-AMP // PRIVACY").assertIsDisplayed()
-        composeRule.onNodeWithText("✓ BLOCKED BY OS (ABSENT)").assertIsDisplayed()
+        composeRule.onNodeWithText("✓ USER STREAMS/PODCASTS ONLY").assertIsDisplayed()
         composeRule.onNodeWithText("✓ ABSENT (DIRECT PCM FFT)").assertIsDisplayed()
         composeRule.onNodeWithText("CLOSE").performClick()
     }

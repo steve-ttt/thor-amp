@@ -35,6 +35,7 @@ import com.thoramp.data.VisualizerMode
 import com.thoramp.data.skin.SkinSprites
 import com.thoramp.data.skin.SpriteRect
 import com.thoramp.data.skin.WszAtlases
+import com.thoramp.ui.components.rememberSystemAnimationsEnabled
 import com.thoramp.ui.decks.MainDeckState
 import kotlinx.coroutines.delay
 import kotlin.math.roundToInt
@@ -83,8 +84,10 @@ fun ClassicMainDeck(
 
     var marqueeStep by remember { mutableIntStateOf(0) }
     var pressedId by remember { mutableIntStateOf(0) }
-    LaunchedEffect(marqueeText) {
+    val animationsEnabled = rememberSystemAnimationsEnabled()
+    LaunchedEffect(marqueeText, animationsEnabled) {
         marqueeStep = 0
+        if (!animationsEnabled) return@LaunchedEffect
         while (true) {
             delay(220)
             marqueeStep++

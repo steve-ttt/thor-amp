@@ -73,6 +73,10 @@ android {
             excludes += "/META-INF/{AL2.0,LGPL2.1}"
         }
     }
+
+    testOptions {
+        animationsDisabled = true
+    }
 }
 
 // Lock release runtime dependencies so CI can run SCA against app/gradle.lockfile.
