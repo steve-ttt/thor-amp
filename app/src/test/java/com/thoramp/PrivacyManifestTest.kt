@@ -6,8 +6,8 @@ import org.junit.Test
 import java.io.File
 
 /**
- * Hard privacy verification: Thor-Amp MUST NEVER request network, telemetry,
- * or microphone permissions.
+ * Privacy verification: INTERNET is allowed for user-added streams/podcasts.
+ * Telemetry, location, mic, ad-ID and ACCESS_WIFI_STATE stay forbidden.
  */
 class PrivacyManifestTest {
 
@@ -44,14 +44,16 @@ class PrivacyManifestTest {
     }
 
     @Test
-    fun mergedManifestIfPresentContainsInternetAndNoForbiddenPermissions() {
+    fun mergedManifestContainsInternetAndNoForbiddenPermissions() {
         val merged = locateFile("build/intermediates/merged_manifest/debug/processDebugMainManifest/AndroidManifest.xml")
-        if (merged.exists()) {
-            val content = merged.readText()
-            assertTrue("INTERNET must be present in the merged manifest", content.contains("android.permission.INTERNET"))
-            for (perm in forbiddenPermissions) {
-                assertFalse("PRIVACY VIOLATION: '$perm' leaked into merged manifest!", content.contains(perm))
-            }
+        assertTrue(
+            "Merged debug manifest must exist at ${merged.absolutePath} so privacy checks cannot silently skip",
+            merged.exists()
+        )
+        val content = merged.readText()
+        assertTrue("INTERNET must be present in the merged manifest", content.contains("android.permission.INTERNET"))
+        for (perm in forbiddenPermissions) {
+            assertFalse("PRIVACY VIOLATION: '$perm' leaked into merged manifest!", content.contains(perm))
         }
     }
 

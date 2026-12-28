@@ -44,8 +44,8 @@ jobs:
           "$SDKMGR" --sdk_root="$ANDROID_HOME" \
             "platforms;android-36" "build-tools;36.0.0" "platform-tools"
 
-      - name: Run unit tests
-        run: ./gradlew --no-daemon testDebugUnitTest
+      - name: Run unit tests and privacy gate
+        run: ./gradlew --no-daemon testDebugUnitTest verifyNoForbiddenPermissions
 
       - name: Run Android lint
         if: always()

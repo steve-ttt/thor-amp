@@ -161,6 +161,10 @@ tasks.register("verifyNoForbiddenPermissions") {
     }
 }
 
+tasks.matching { it.name == "testDebugUnitTest" }.configureEach {
+    dependsOn("verifyNoForbiddenPermissions")
+}
+
 tasks.register("verifyReleaseNoForbiddenPermissions") {
     group = "verification"
     description = "Fails the build if any telemetry, location or mic permission appears in the release manifest; verifies INTERNET is declared."
