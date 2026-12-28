@@ -84,6 +84,29 @@ class PodcastFeedParserTest {
     }
 
     @Test
+    fun rejectsDoctypeAndExternalEntities() {
+        val xml = """
+            <?xml version="1.0"?>
+            <!DOCTYPE rss [
+              <!ENTITY xxe SYSTEM "file:///etc/passwd">
+            ]>
+            <rss version="2.0"><channel>
+            <title>&xxe;</title>
+            <item>
+              <title>Ep</title>
+              <enclosure url="https://cdn.example.com/ep.mp3" type="audio/mpeg" />
+            </item>
+            </channel></rss>
+        """.trimIndent()
+        try {
+            val parsed = PodcastFeedParser.parse(xml, "https://example.com/feed.xml")
+            fail("DOCTYPE/XXE feed should have been rejected, parsed title=${parsed.title}")
+        } catch (e: PodcastParseException) {
+            assertTrue(e.message.orEmpty().isNotBlank())
+        }
+    }
+
+    @Test
     fun rejectsAtomOrEmptyFeeds() {
         try {
             PodcastFeedParser.parse(
