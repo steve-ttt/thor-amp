@@ -1,6 +1,6 @@
 # Thor-Amp — Build Walkthrough & Verification
 
-**Thor-Amp** is a 100% offline, zero-telemetry Android music player inspired by classic 90s desktop audio players, built with Kotlin, Jetpack Compose, and AndroidX Media3.
+**Thor-Amp** is a local-first, zero-telemetry Android music player inspired by classic 90s desktop audio players, built with Kotlin, Jetpack Compose, and AndroidX Media3. It plays local audio from internal storage, microSD, or USB-OTG, plus optional user-initiated HTTPS internet radio and podcast feeds.
 
 ## Live Screenshots
 
@@ -8,7 +8,7 @@
 ![Thor-Amp playing local WAV audio with 19-band live FFT spectrum analyzer, Mjölnir Thunder 10-band EQ, and classic Playlist](docs/screenshots/thoramp_playing.png)
 
 ### Live OS Permission Audit
-![Thor-Amp live runtime OS Permission Audit proving zero Internet, Network State, or Microphone permissions](docs/screenshots/thoramp_privacy.png)
+![Thor-Amp live runtime permission audit: network enabled only for user streams/podcasts, no microphone, analytics or background requests](docs/screenshots/thoramp_privacy.png)
 
 ---
 
@@ -26,9 +26,13 @@ uses-permission: name='android.permission.WAKE_LOCK'
 uses-permission: name='android.permission.POST_NOTIFICATIONS'
 uses-permission: name='android.permission.READ_MEDIA_AUDIO'
 uses-permission: name='android.permission.READ_EXTERNAL_STORAGE' maxSdkVersion='32'
+uses-permission: name='android.permission.RECEIVE_BOOT_COMPLETED'
+uses-permission: name='tech.thorley.thoramp.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION'
 ```
 
+- **Local playback needs no network** — files opened through SAF, MediaStore, or a direct file URI play from the device.
 - **Network is user-initiated** — `INTERNET` is used only for radio/podcast URLs the user adds, or downloads/refreshes they explicitly enable. No analytics, ads, trackers or background phone-home.
+- **`RECEIVE_BOOT_COMPLETED`** is merged in by WorkManager so opt-in 24-hour podcast auto-refresh can be rescheduled after reboot. Auto-refresh stays off until the user enables it.
 - **HTTPS only** — cleartext traffic is disabled in `network_security_config.xml`; HTTP stream entries are rejected.
 - **Still no `RECORD_AUDIO`** — the 19-band FFT Spectrum Analyzer and Oscilloscope read directly from our own PCM stream inside `app/src/main/java/com/thoramp/audio/ThorAudioProcessor.kt`.
 - **Location and AD_ID remain absent** — the Gradle gate fails the build if they appear.
