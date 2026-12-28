@@ -32,7 +32,7 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /**
- * Strictly offline background playback service powered by Media3 ExoPlayer
+ * Background playback service powered by Media3 ExoPlayer
  * and our custom [ThorAudioProcessor] 10-band DSP + zero-permission FFT pipeline.
  */
 @OptIn(UnstableApi::class)

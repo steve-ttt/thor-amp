@@ -7,7 +7,7 @@ data class PlaylistEntry(
 )
 
 /**
- * Strictly offline parser & writer for classic Winamp playlist formats (.m3u, .m3u8, .pls).
+ * Parser and writer for classic Winamp playlist formats (.m3u, .m3u8, .pls).
  */
 object PlaylistCodec {
 
