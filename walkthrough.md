@@ -81,12 +81,12 @@ Default rendering is pixel-identical to Phase 3–5 because `SkinPalette()` defa
 ## Build & Sideload Instructions
 
 ```bash
-export JAVA_HOME=/home/stephen/.jdks/temurin-21
+export JAVA_HOME=/path/to/jdk-21
 export PATH="$JAVA_HOME/bin:$PATH"
 
 # Build & run all unit tests + privacy manifest gate
 ./gradlew testDebugUnitTest verifyNoForbiddenPermissions assembleDebug
 
 # Install onto a connected Android phone via USB debugging
-~/Android/Sdk/platform-tools/adb install -r app/build/outputs/apk/debug/app-debug.apk
+adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
