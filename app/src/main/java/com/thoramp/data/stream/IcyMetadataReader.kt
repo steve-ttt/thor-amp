@@ -17,8 +17,13 @@ import java.net.URL
 object IcyMetadataReader {
 
     suspend fun fetchTitle(url: String): String? = withContext(Dispatchers.IO) {
+        val validated = try {
+            UrlPolicy.requireHttps(url)
+        } catch (_: StreamResolveException) {
+            return@withContext null
+        }
         val connection = try {
-            (URL(url).openConnection() as HttpURLConnection).apply {
+            (URL(validated).openConnection() as HttpURLConnection).apply {
                 connectTimeout = 8_000
                 readTimeout = 10_000
                 instanceFollowRedirects = true
@@ -32,6 +37,7 @@ object IcyMetadataReader {
 
         try {
             if (connection.responseCode !in 200..299) return@withContext null
+            UrlPolicy.requireHttps(connection.url.toString())
             val metaInterval = connection.getHeaderField("icy-metaint")?.toIntOrNull()
                 ?: return@withContext null
             if (metaInterval !in 1..1_048_576) return@withContext null
