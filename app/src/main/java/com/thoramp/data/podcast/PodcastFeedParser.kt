@@ -48,6 +48,7 @@ object PodcastFeedParser {
     )
 
     fun parse(xml: String, feedUrl: String): ParsedFeed {
+        rejectDoctypeAndEntities(xml)
         val factory = javax.xml.parsers.DocumentBuilderFactory.newInstance().apply {
             isNamespaceAware = true
             runCatching { isXIncludeAware = false }
@@ -106,6 +107,13 @@ object PodcastFeedParser {
             description = feedDescription,
             episodes = episodes
         )
+    }
+
+    private fun rejectDoctypeAndEntities(xml: String) {
+        val upper = xml.uppercase()
+        if (upper.contains("<!DOCTYPE") || upper.contains("<!ENTITY")) {
+            throw PodcastParseException("DOCTYPE and entity declarations are not allowed")
+        }
     }
 
     private fun parseEpisode(item: Element, feedUrl: String, feedArtwork: String): ParsedEpisode? {
